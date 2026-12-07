@@ -1,0 +1,258 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ea{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.ea-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.ea-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
+.ea-lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-md) 0 0;max-width:62rem;line-height:1.5}
+.ea-filtros{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:center}
+.ea-filtros label{display:flex;gap:var(--cds-gap-sm);align-items:center;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ea-top{margin-top:var(--cds-gap-md)}
+.ea-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.ea-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.ea-h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
+.ea-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 var(--cds-gap-md);line-height:1.45}
+.ea-sec{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.ea-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:var(--cds-gap-lg)}
+.ea-ins{margin:0;padding-left:1.4rem;display:flex;flex-direction:column;gap:var(--cds-gap-md);line-height:1.55;max-width:70rem}
+.ea-ins b{font-variant-numeric:tabular-nums}
+.ea-ins strong{font-weight:var(--cds-font-weight-medium)}
+.ea-chart{position:relative;min-height:280px;width:100%}
+.ea-chart.ea-tall{min-height:420px}
+.ea-chart svg{display:block;overflow:visible}
+.ea-ax text,text.ea-ax{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+text.ea-lab{fill:var(--color-fg);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+text.ea-val{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums}
+.ea-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);color:var(--color-fg);opacity:0;z-index:5;max-width:300px;line-height:1.4}
+.ea-tip div+div{color:var(--cds-text-secondary);font-variant-numeric:tabular-nums}
+.ea-tip .ea-tip-h{font-weight:var(--cds-font-weight-medium)}
+.ea-leg{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-sm);padding:0;list-style:none}
+.ea-leg li{display:flex;align-items:center;gap:6px}
+.ea-sw{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cds-chart-muted)}
+.ea-sw.ea-ln{height:2px;width:14px}
+.ea-sw.ea-dot{border-radius:50%}
+.ea-sw.ea-crit{background:var(--cds-chart-status-critical)}
+.ea-err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+.ea-tw{overflow:auto;max-height:520px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
+.ea-t{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ea-t th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:var(--cds-font-weight-medium);padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ea-t td{padding:5px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.ea-t .n{text-align:right;white-space:nowrap}
+.ea-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.ea-kv>div{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md)}
+.ea-kl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ea-kn{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-heading);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);min-height:1.2em}
+.ea-det summary{cursor:pointer;font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium)}
+.ea-det{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.55}
+.ea-det li{margin-bottom:var(--cds-gap-xs)}
+</style>
+
+<div class="ea">
+  <header id="topo">
+    <h1 class="ea-title">Análise estatística – Poluentes Atmosféricos (RAPP)</h1>
+    <p class="ea-sub">Extração de 23/11/2026 · anos-base 2013 a 2025 · 4 poluentes da lista atual · quantidades em t/ano, como declaradas</p>
+    <p class="ea-lead" id="lead">As quantidades se espalham por mais de dez ordens de grandeza. Por isso a análise trabalha em log10 da quantidade (valores acima de zero), usa mediana e percentis em vez de média e soma, e aplica testes não paramétricos.</p>
+    <div class="ea-filtros ea-top">
+      <label>Poluente
+        <select class="dash-select" id="f-pol" aria-label="Poluente">
+          <option value="MP">MP – material particulado</option>
+          <option value="CO">CO – monóxido de carbono</option>
+          <option value="NOx">NOx – óxidos de nitrogênio</option>
+          <option value="SOx">SOx – óxidos de enxofre</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="ea-card" id="insights">
+    <h2 class="ea-h2">Principais conclusões para <span data-draw="polnome">—</span></h2>
+    <ol class="ea-ins">
+      <li id="ins-lognormal"><strong>Distribuição aproximadamente log-normal.</strong> Na escala original a assimetria é <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="assim_bruto" data-f="d1">—</b>; em log10 cai para <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="assim_log" data-f="d2">—</b>. A média geométrica é <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="media_geo" data-f="t">—</b> t/ano.</li>
+      <li id="ins-normal"><strong>Nem em log a normalidade se confirma.</strong> Shapiro-Wilk W = <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="shapiro_w_log" data-f="d3">—</b> (p &lt; 0,001). O pico em exatamente 0,01 t (<b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="pct_piso" data-f="p">—</b> dos registros) e as caudas pesadas distorcem a curva. Médias, desvios e testes paramétricos não são confiáveis aqui.</li>
+      <li id="ins-tukey"><strong>Tukey só funciona em log.</strong> Na escala original, a cerca de Tukey (Q3 + 1,5·IQR) fica em <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="bruto_ls15_t" data-f="t">—</b> t e marcaria <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="bruto_pct_acima_ls15" data-f="p">—</b> dos registros como outliers. Em log10 a cerca sobe para <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="ls15_t" data-f="t">—</b> t e marca <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="acima_ls15" data-f="n">—</b> registros, candidatos a alerta de validação.</li>
+      <li id="ins-metodo"><strong>A metodologia separa os valores declarados.</strong> A mediana por Medição é <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="mediana_medicao" data-f="t">—</b> t/ano, <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="razao_med_est" data-f="d1">—</b> vezes a de Estimativa (<b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="mediana_estimativa" data-f="t">—</b> t/ano). No Kruskal-Wallis, o tamanho de efeito (ε²) é <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="eps2_metodologia" data-f="d3">—</b> para metodologia e <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="eps2_categoria" data-f="d3">—</b> para categoria de atividade. Estimativas tendem a ficar muito abaixo do medido.</li>
+      <li id="ins-copia"><strong>Cópia e troca de unidade aparecem na variação ano a ano.</strong> <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="pct_pares_iguais" data-f="p">—</b> dos pares de anos seguidos repetem exatamente o valor. Há picos em ×1.000 (<b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="pares_mais3" data-f="n">—</b> pares) e ÷1.000 (<b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="pares_menos3" data-f="n">—</b> pares), assinatura de kg digitado como t.</li>
+      <li id="ins-benford"><strong>Sinais de valores arredondados ou estimados.</strong> O 1º dígito tem desvio médio absoluto (MAD) de <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="benford_mad" data-f="d3">—</b> em relação à Lei de Benford (<b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="benford_classe" data-f="txt">—</b>). Entre os valores inteiros a partir de 10, <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="pct_mult10" data-f="p">—</b> terminam em zero, quando o esperado seria cerca de 10%.</li>
+      <li id="ins-conc"><strong>Concentração extrema, inflada por erros.</strong> Em 2024, 1% dos CNPJs concentra <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="top1_bruta" data-f="p">—</b> da carga bruta declarada. Sem os valores acima da cerca de Tukey de cada categoria, ainda concentra <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="top1_rob" data-f="p">—</b> (Gini <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="gini_rob" data-f="d2">—</b>).</li>
+      <li id="ins-espaco"><strong>No mapa, poucos pontos dominam.</strong> <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="uf_lider" data-f="txt">—</b> lidera a carga robusta de 2024 com <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="uf_lider_pct" data-f="p">—</b>, e só o município de <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="mun_lider" data-f="txt">—</b> responde por <b class="dash-skeleton" data-draw="v" data-s="resumo" data-k="mun_lider_pct" data-f="p">—</b> do país. Vale conferir se é emissão real ou erro que a cerca não pegou: categorias com muitos erros têm IQR largo e cerca alta (efeito de mascaramento).</li>
+    </ol>
+  </section>
+
+  <section class="ea-sec" id="normalidade">
+    <h2 class="ea-h2">Normalidade</h2>
+    <div class="ea-grid2">
+      <div class="ea-card" id="g-hist">
+        <h3 class="ea-h3">Histograma em log10 com a curva normal ajustada</h3>
+        <p class="ea-note">Cada barra é um quarto de ordem de grandeza. A linha mostra quantos registros cairiam em cada faixa se o log10 fosse normal com a mesma média e desvio.</p>
+        <ul class="ea-leg"><li><i class="ea-sw" data-c="0"></i>Registros declarados</li><li><i class="ea-sw ea-ln" data-c="1"></i>Esperado pela normal</li></ul>
+        <div class="ea-chart dash-skeleton" data-draw="hist" data-source="histograma_log"></div>
+      </div>
+      <div class="ea-card" id="g-qq">
+        <h3 class="ea-h3">Gráfico Q-Q normal (log10)</h3>
+        <p class="ea-note">Percentis 0,5% a 99,5% padronizados contra os da normal. Pontos sobre a diagonal indicam normalidade; o degrau à esquerda é o pico em 0,01 t.</p>
+        <ul class="ea-leg"><li><i class="ea-sw ea-dot" data-c="0"></i>Percentis observados</li><li><i class="ea-sw ea-ln"></i>Normal perfeita</li></ul>
+        <div class="ea-chart dash-skeleton" data-draw="qq" data-source="qq"></div>
+      </div>
+    </div>
+    <div class="ea-card" id="t-normalidade">
+      <h3 class="ea-h3">Testes de normalidade por transformação</h3>
+      <p class="ea-note">Com dezenas de milhares de registros, qualquer desvio pequeno dá p ≈ 0. Por isso vale olhar as estatísticas: assimetria e curtose perto de 0 e W perto de 1 indicam normalidade. O Shapiro-Wilk usa uma amostra de 5.000 valores; os demais testes usam todos.</p>
+      <div class="ea-tw">
+        <table class="ea-t" data-source="normalidade" data-row-key="id">
+          <thead><tr><th data-field="transformacao">Transformação</th><th class="n" data-field="n">n</th><th class="n" data-field="mediana">Mediana</th><th class="n" data-field="assimetria">Assimetria</th><th class="n" data-field="curtose">Curtose (excesso)</th><th class="n" data-field="shapiro_w">Shapiro-Wilk W</th><th class="n" data-field="shapiro_p">p</th><th class="n" data-field="dagostino_k2">D'Agostino K²</th><th class="n" data-field="anderson_a2">Anderson-Darling A²</th><th class="n" data-field="ks_d">KS D</th></tr></thead>
+          <tbody data-draw="t-norm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="ea-sec" id="tukey">
+    <h2 class="ea-h2">Boxplots e cercas de Tukey</h2>
+    <div class="ea-card" id="k-tukey">
+      <h3 class="ea-h3">Cercas de Tukey do poluente (calculadas em log10, mostradas em t/ano)</h3>
+      <p class="ea-note">Cerca interna = Q1 − 1,5·IQR e Q3 + 1,5·IQR; cerca externa = 3·IQR. O IQR em log10 é de <b data-draw="v" data-s="tukey" data-k="iqr_log" data-f="d2">—</b> ordens de grandeza, por isso as cercas ficam tão afastadas.</p>
+      <div class="ea-kv">
+        <div><div class="ea-kl">Q1</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="q1_t" data-f="t">—</div></div>
+        <div><div class="ea-kl">Mediana</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="mediana_t" data-f="t">—</div></div>
+        <div><div class="ea-kl">Q3</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="q3_t" data-f="t">—</div></div>
+        <div><div class="ea-kl">Cerca superior interna</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="ls15_t" data-f="t">—</div></div>
+        <div><div class="ea-kl">Registros acima dela</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="acima_ls15" data-f="n">—</div></div>
+        <div><div class="ea-kl">Cerca superior externa</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="ls3_t" data-f="t">—</div></div>
+        <div><div class="ea-kl">Registros acima dela</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="acima_ls3" data-f="n">—</div></div>
+        <div><div class="ea-kl">Acima da cerca da sua categoria</div><div class="ea-kn dash-skeleton" data-draw="v" data-s="tukey" data-k="cat_acima_ls15" data-f="n">—</div></div>
+      </div>
+    </div>
+    <div class="ea-card" id="g-box">
+      <h3 class="ea-h3">Boxplots em escala logarítmica</h3>
+      <p class="ea-note">Caixa = Q1 a Q3, traço = mediana, bigodes = valores mais extremos dentro das cercas internas do próprio grupo. O número em vermelho conta os registros acima da cerca superior do grupo.</p>
+      <div class="ea-filtros">
+        <label>Agrupar por
+          <select class="dash-select" id="f-dim" aria-label="Agrupar boxplots por">
+            <option value="metodologia">Metodologia</option>
+            <option value="categoria">Categoria de atividade</option>
+            <option value="ano">Ano-base</option>
+            <option value="uf">UF</option>
+          </select>
+        </label>
+      </div>
+      <ul class="ea-leg ea-top"><li><i class="ea-sw" data-c="0"></i>Caixa (Q1–Q3)</li><li><i class="ea-sw ea-crit"></i>Registros acima da cerca superior</li></ul>
+      <div class="ea-chart ea-tall dash-skeleton" data-draw="box" data-source="boxplot"></div>
+    </div>
+  </section>
+
+  <section class="ea-sec" id="testes">
+    <h2 class="ea-h2">Diferenças entre grupos (testes não paramétricos)</h2>
+    <div class="ea-grid2">
+      <div class="ea-card" id="t-kruskal">
+        <h3 class="ea-h3">Kruskal-Wallis por dimensão</h3>
+        <p class="ea-note">ε² indica quanto da variação dos postos a dimensão explica: até 0,01 é desprezível, até 0,08 pequeno, até 0,26 moderado.</p>
+        <div class="ea-tw">
+          <table class="ea-t" data-source="kruskal" data-row-key="id">
+            <thead><tr><th data-field="dim">Dimensão</th><th class="n" data-field="grupos">Grupos</th><th class="n" data-field="n">n</th><th class="n" data-field="h">H</th><th class="n" data-field="p">p</th><th class="n" data-field="epsilon2">ε²</th></tr></thead>
+            <tbody data-draw="t-kw"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ea-card" id="t-pares">
+        <h3 class="ea-h3">Metodologias comparadas duas a duas (Mann-Whitney)</h3>
+        <p class="ea-note">δ de Cliff vai de −1 a 1: acima de 0,33 em módulo é efeito médio; acima de 0,47, grande. p com correção de Bonferroni.</p>
+        <div class="ea-tw">
+          <table class="ea-t" data-source="metodologia_pares" data-row-key="id">
+            <thead><tr><th data-field="comparacao">Comparação</th><th class="n" data-field="mediana1_t">Mediana 1 (t)</th><th class="n" data-field="mediana2_t">Mediana 2 (t)</th><th class="n" data-field="razao_medianas">Razão</th><th class="n" data-field="p_bonferroni">p</th><th class="n" data-field="delta_cliff">δ de Cliff</th></tr></thead>
+            <tbody data-draw="t-pares"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ea-sec" id="padroes">
+    <h2 class="ea-h2">Padrões de preenchimento</h2>
+    <div class="ea-grid2">
+      <div class="ea-card" id="g-benford">
+        <h3 class="ea-h3">Primeiro dígito contra a Lei de Benford</h3>
+        <p class="ea-note">Dados de emissão que cobrem várias ordens de grandeza tendem a seguir Benford. Excesso no dígito 1 vem em parte do piso de 0,01 t.</p>
+        <ul class="ea-leg"><li><i class="ea-sw" data-c="0"></i>Todos os valores &gt; 0</li><li><i class="ea-sw ea-dot" data-c="1"></i>Sem o piso de 0,01 t</li><li><i class="ea-sw ea-ln"></i>Benford</li></ul>
+        <div class="ea-chart dash-skeleton" data-draw="benford" data-source="benford"></div>
+        <div class="ea-tw ea-top">
+          <table class="ea-t" data-source="benford_resumo" data-row-key="id">
+            <thead><tr><th data-field="versao">Valores</th><th class="n" data-field="n">n</th><th class="n" data-field="chi2">χ²</th><th class="n" data-field="mad">MAD</th><th data-field="classe">Classe (Nigrini)</th></tr></thead>
+            <tbody data-draw="t-benford"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ea-card" id="g-variacao">
+        <h3 class="ea-h3">Variação de um ano para o seguinte na mesma série</h3>
+        <p class="ea-note">Diferença de log10 entre anos seguidos (os dois acima de zero). Escala logarítmica no eixo vertical. Em vermelho, os saltos de ≈ 1.000 vezes; em cinza escuro, os valores repetidos.</p>
+        <div class="ea-chart dash-skeleton" data-draw="var" data-source="variacao_anual"></div>
+      </div>
+      <div class="ea-card" id="g-lorenz">
+        <h3 class="ea-h3">Concentração da carga por CNPJ em 2024 (curva de Lorenz)</h3>
+        <p class="ea-note">Quanto mais a curva se afasta da diagonal, mais a carga se concentra em poucos estabelecimentos.</p>
+        <ul class="ea-leg"><li><i class="ea-sw ea-ln" data-c="0"></i>Carga bruta</li><li><i class="ea-sw ea-ln" data-c="1"></i>Sem valores acima da cerca de Tukey</li><li><i class="ea-sw ea-ln"></i>Igualdade perfeita</li></ul>
+        <div class="ea-chart dash-skeleton" data-draw="lorenz" data-source="lorenz"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ea-sec" id="mapa">
+    <h2 class="ea-h2">Distribuição espacial – ano-base 2024</h2>
+    <p class="ea-note">Carga robusta = soma declarada sem os registros acima da cerca superior de Tukey (1,5·IQR, em log10) da categoria de atividade. Pontos cinza são as sedes de todos os municípios do país; círculos têm área proporcional ao indicador.</p>
+    <div class="ea-filtros">
+      <label>Indicador
+        <select class="dash-select" id="f-mapmet" aria-label="Indicador do mapa">
+          <option value="carga_robusta_t">Carga robusta (t)</option>
+          <option value="cnpjs">CNPJs declarantes</option>
+          <option value="acima_cerca">Registros acima da cerca</option>
+        </select>
+      </label>
+      <label>Nível
+        <select class="dash-select" id="f-nivel" aria-label="Nível do mapa">
+          <option value="mun">Município</option>
+          <option value="uf">UF</option>
+        </select>
+      </label>
+    </div>
+    <div class="ea-grid2">
+      <div class="ea-card" id="g-mapa">
+        <h3 class="ea-h3">Mapa</h3>
+        <ul class="ea-leg ea-top"><li><i class="ea-sw ea-dot" data-c="0"></i>Sem registros acima da cerca</li><li><i class="ea-sw ea-dot ea-crit"></i>Com registros acima da cerca (excluídos da carga robusta)</li></ul>
+        <div class="ea-chart ea-tall dash-skeleton" data-draw="mapa" data-source="mapa_municipios mapa_uf municipios_base"></div>
+      </div>
+      <div class="ea-card" id="g-ufrank">
+        <h3 class="ea-h3">Ranking das UFs</h3>
+        <p class="ea-note">Mesmo indicador do mapa, somado por UF.</p>
+        <div class="ea-chart ea-tall dash-skeleton" data-draw="ufrank" data-source="mapa_uf"></div>
+      </div>
+    </div>
+    <div class="ea-card" id="t-municipios">
+      <h3 class="ea-h3">20 municípios com maior carga robusta</h3>
+      <p class="ea-note">Quando a carga bruta é muito maior que a robusta, o município tem registros acima da cerca da categoria.</p>
+      <div class="ea-tw">
+        <table class="ea-t" data-source="mapa_municipios" data-row-key="id">
+          <thead><tr><th data-field="municipio">Município</th><th data-field="uf">UF</th><th class="n" data-field="cnpjs">CNPJs</th><th class="n" data-field="carga_robusta_t">Carga robusta (t)</th><th class="n" data-field="carga_bruta_t">Carga bruta (t)</th><th class="n" data-field="mediana_t">Mediana (t)</th><th class="n" data-field="acima_cerca">Acima da cerca</th></tr></thead>
+          <tbody data-draw="t-mun"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <details class="ea-det" id="metodo">
+    <summary>Como a análise foi feita</summary>
+    <ul>
+      <li>Base: dados_nov_2026.csv (extração de 23/11/2026), só os registros de MP, CO, NOx e SOx. Nenhum registro foi corrigido ou excluído; quando um valor fica fora de uma soma, isso está dito no próprio gráfico.</li>
+      <li>Transformação: log10 da quantidade, só para valores acima de zero. Os zeros são contados à parte.</li>
+      <li>Normalidade: Shapiro-Wilk numa amostra de 5.000 valores (semente 42); D'Agostino K², Anderson-Darling e Kolmogorov-Smirnov com todos os valores.</li>
+      <li>Cercas de Tukey: em log10. As cercas por grupo (categoria, metodologia, ano, UF) usam só os valores do grupo; grupos com menos de 5 valores ficam fora dos boxplots, e categorias com menos de 20 usam a cerca do poluente.</li>
+      <li>Kruskal-Wallis e Mann-Whitney: grupos com ao menos 20 valores; metodologia vazia excluída. ε² = (H − k + 1)/(n − k); δ de Cliff = 2U/(n₁n₂) − 1.</li>
+      <li>Benford: 1º dígito significativo dos valores acima de zero. Classes do MAD segundo Nigrini (0,006; 0,012; 0,015).</li>
+      <li>Variação anual: série = CNPJ + categoria + detalhe + poluente; linhas do mesmo ano somadas.</li>
+      <li>Mapa: sedes municipais do repositório público kelvins/municipios-brasileiros (licença MIT), casadas por UF e nome do município (100% dos municípios da extração).</li>
+      <li>O código e as saídas estão no repositório moraesal22/poluentes-atm (scripts/analise_estatistica.py).</li>
+    </ul>
+  </details>
+</div>
+
+<script src="lib.js"></script>
+<script src="graficos.js"></script>
+<script src="mapa.js"></script>

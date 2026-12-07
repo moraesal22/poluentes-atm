@@ -40,3 +40,24 @@ A coluna `pol` vale `Todos`, `MP`, `CO`, `NOx`, `SOx` ou `Outros`. `Outros` reú
 | CNPJ-ano com mesmo valor nos 4 poluentes | 2.196 | 2.171 | soma por poluente antes de comparar |
 | Duplicatas exatas | 3.285 linhas | 2.032 cópias | o script não conta a primeira ocorrência |
 | Poluentes fora da lista | 1.106 | 956 | a conferir: o script conta as linhas cujo nome difere dos 4 nomes exatos da lista atual |
+
+## Análise estatística (`dados/processados/estatistica/`)
+
+Gerados por `scripts/analise_estatistica.py`. Só MP, CO, NOx e SOx. Método em `docs/metodologia-estatistica.md`.
+
+| Arquivo | Uma linha por | Conteúdo |
+|---|---|---|
+| `resumo.json` | poluente | números das conclusões do painel |
+| `normalidade.json` | poluente × transformação | n, média, mediana, dp, assimetria, curtose, Shapiro-Wilk, D'Agostino, Anderson-Darling, KS |
+| `histograma_log.json` | poluente × faixa de 0,25 em log10 | registros e esperado pela normal |
+| `qq.json` | poluente × percentil | z teórico, z observado, log10 do valor |
+| `tukey.json` | poluente | quartis, cercas (1,5 e 3·IQR) em t, contagens acima/abaixo, comparação com a escala bruta |
+| `boxplot.json` | poluente × dimensão × grupo | n, bigodes, quartis, cercas, outliers |
+| `kruskal.json` | poluente × dimensão | H, p, ε² |
+| `metodologia_pares.json` | poluente × par de metodologias | medianas, U, p (Bonferroni), δ de Cliff |
+| `benford.json` / `benford_resumo.json` | poluente × dígito / versão | % observado e esperado; χ², MAD, classe |
+| `variacao_anual.json` | poluente × faixa de 0,1 em Δlog10 | pares de anos |
+| `lorenz.json` | poluente × versão × percentil | % acumulado de CNPJs e de carga (2024) |
+| `mapa_municipios.json` | poluente × município (2024) | código IBGE, coordenadas, CNPJs, carga robusta e bruta, mediana, registros acima da cerca |
+| `mapa_uf.json` | poluente × UF (2024) | idem, com centroide da UF e % da carga robusta nacional |
+| `municipios_base.json` | município | coordenadas de todas as sedes (fundo do mapa) |

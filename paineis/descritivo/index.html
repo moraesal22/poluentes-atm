@@ -1,0 +1,510 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.pa{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.pa-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.pa-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0}
+.pa-lead{font-size:var(--cds-font-size-body);margin:var(--cds-gap-md) 0 0;max-width:62rem;line-height:1.5}
+.pa-lead b{font-variant-numeric:tabular-nums}
+.pa-filtros{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);margin-top:var(--cds-gap-md);align-items:center}
+.pa-filtros label{display:flex;gap:var(--cds-gap-sm);align-items:center;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pa-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.pa-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.pa-kl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pa-kv{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);min-height:1.2em}
+.pa-ks{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
+.pa-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.pa-h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
+.pa-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 var(--cds-gap-md)}
+.pa-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:var(--cds-gap-lg)}
+.pa-sec{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.pa-chart{position:relative;min-height:260px;width:100%}
+.pa-chart.pa-tall{min-height:420px}
+.pa-chart svg{display:block;overflow:visible}
+.pa-ax text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.pa-lab text,text.pa-lab{fill:var(--color-fg);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.pa-val text,text.pa-val{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums}
+.pa-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);color:var(--color-fg);opacity:0;z-index:5;max-width:280px;line-height:1.4}
+.pa-tip div+div{color:var(--cds-text-secondary);font-variant-numeric:tabular-nums}
+.pa-tip .pa-tip-h{font-weight:var(--cds-font-weight-medium)}
+.pa-leg{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 var(--cds-gap-sm);padding:0;list-style:none}
+.pa-leg li{display:flex;align-items:center;gap:6px}
+.pa-sw{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--cds-chart-muted)}
+.pa-err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+.pa-tw{overflow:auto;max-height:520px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
+.pa-t{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.pa-t th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:var(--cds-font-weight-medium);padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.pa-t td{padding:5px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.pa-t .n{text-align:right;white-space:nowrap}
+.pa-t td.w{min-width:14rem}
+.pa-det summary{cursor:pointer;font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium)}
+.pa-det{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.5}
+.pa-det li{margin-bottom:var(--cds-gap-xs)}
+</style>
+
+<div class="pa">
+  <header id="topo">
+    <h1 class="pa-title">Poluentes Atmosféricos – RAPP</h1>
+    <p class="pa-sub">Extração de 23/11/2026 · anos-base 2013 a 2025 · quantidades em t/ano, como declaradas (sem limpeza)</p>
+    <p class="pa-lead" id="resumo">Em <b data-draw="polnome">—</b>, metade dos registros declara até <b class="dash-skeleton" data-draw="kpi" data-k="mediana" data-f="t">—</b> t/ano, mas os <b class="dash-skeleton" data-draw="kpi" data-k="ge1e6" data-f="n">—</b> registros de 1 milhão de t ou mais somam <b class="dash-skeleton" data-draw="kpi" data-k="pct_soma_ge1e6" data-f="p">—</b> de tudo o que foi declarado na série. Por isso o painel privilegia mediana e percentis em vez de totais.</p>
+    <div class="pa-filtros">
+      <label>Poluente
+        <select class="dash-select" id="f-pol" aria-label="Poluente">
+          <option value="Todos">Todos</option>
+          <option value="MP">MP – material particulado</option>
+          <option value="CO">CO – monóxido de carbono</option>
+          <option value="NOx">NOx – óxidos de nitrogênio</option>
+          <option value="SOx">SOx – óxidos de enxofre</option>
+          <option value="Outros">Outros (legado, fora da lista atual)</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="pa-kpis" id="indicadores" aria-label="Indicadores gerais">
+    <div class="pa-card" id="k-registros"><div class="pa-kl">Registros</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="registros" data-f="n">—</div><div class="pa-ks">2013 a 2025</div></div>
+    <div class="pa-card" id="k-cnpjs"><div class="pa-kl">CNPJs declarantes</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="cnpjs" data-f="n">—</div><div class="pa-ks">ao menos um registro na série</div></div>
+    <div class="pa-card" id="k-mediana"><div class="pa-kl">Mediana por registro</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="mediana" data-f="t">—</div><div class="pa-ks">t/ano · P90: <span class="dash-skeleton" data-draw="kpi" data-k="p90" data-f="t">—</span> t/ano</div></div>
+    <div class="pa-card" id="k-extremos"><div class="pa-kl">Registros ≥ 1 milhão de t</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="ge1e6" data-f="n">—</div><div class="pa-ks">de <span class="dash-skeleton" data-draw="kpi" data-k="cnpjs_ge1e6" data-f="n">—</span> CNPJs · máx.: <span class="dash-skeleton" data-draw="kpi" data-k="max" data-f="t">—</span> t</div></div>
+    <div class="pa-card" id="k-zeros"><div class="pa-kl">Zero ou exatamente 0,01 t</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="pct_zero_ou_piso" data-f="p">—</div><div class="pa-ks">dos registros</div></div>
+    <div class="pa-card" id="k-metodo"><div class="pa-kl">Metodologia “Estimativa”</div><div class="pa-kv dash-skeleton" data-draw="kpi" data-k="pct_estimativa" data-f="p">—</div><div class="pa-ks">Medição: <span class="dash-skeleton" data-draw="kpi" data-k="pct_medicao" data-f="p">—</span> · Cálculo: <span class="dash-skeleton" data-draw="kpi" data-k="pct_calculo" data-f="p">—</span></div></div>
+  </section>
+
+  <section class="pa-sec" id="panorama">
+    <h2 class="pa-h2">Panorama das declarações</h2>
+    <div class="pa-grid2">
+      <div class="pa-card" id="g-registros">
+        <h3 class="pa-h3">Registros e CNPJs por ano-base</h3>
+        <p class="pa-note">A queda em 2025 ainda precisa ser explicada: a extração pode não incluir relatórios em entrega ou retificação.</p>
+        <ul class="pa-leg"><li><i class="pa-sw" data-c="0"></i>Registros</li><li><i class="pa-sw" data-c="1"></i>CNPJs</li></ul>
+        <div class="pa-chart dash-skeleton" data-draw="ano-reg" data-source="por_ano" role="presentation"></div>
+      </div>
+      <div class="pa-card" id="g-soma">
+        <h3 class="pa-h3">Soma declarada por ano, com e sem valores extremos</h3>
+        <p class="pa-note">Escala logarítmica. A distância entre as linhas mostra quanto do total vem de poucos registros.</p>
+        <ul class="pa-leg"><li><i class="pa-sw" data-c="0"></i>Soma bruta</li><li><i class="pa-sw" data-c="1"></i>Sem registros ≥ 1 milhão de t</li><li><i class="pa-sw" data-c="2"></i>Sem registros ≥ 100 mil t</li></ul>
+        <div class="pa-chart dash-skeleton" data-draw="ano-soma" data-source="por_ano"></div>
+      </div>
+      <div class="pa-card" id="g-dist">
+        <h3 class="pa-h3">Distribuição por registro, ano a ano</h3>
+        <p class="pa-note">Escala logarítmica. Faixa sombreada: do P25 ao P75 (metade central dos registros).</p>
+        <ul class="pa-leg"><li><i class="pa-sw" data-c="0"></i>Mediana</li><li><i class="pa-sw" data-c="1"></i>P90</li><li><i class="pa-sw pa-sw-band" data-c="0"></i>P25–P75</li></ul>
+        <div class="pa-chart dash-skeleton" data-draw="ano-dist" data-source="por_ano"></div>
+      </div>
+      <div class="pa-card" id="g-faixas">
+        <h3 class="pa-h3">Registros por ordem de grandeza (t/ano)</h3>
+        <p class="pa-note">Em vermelho, as faixas de 1 milhão de t ou mais, fisicamente implausíveis para uma única unidade.</p>
+        <div class="pa-chart dash-skeleton" data-draw="faixas" data-source="faixas"></div>
+      </div>
+      <div class="pa-card" id="g-metodologia">
+        <h3 class="pa-h3">Metodologia declarada por ano-base</h3>
+        <p class="pa-note">Participação de cada metodologia nos registros do ano. “Calculo” aparece sem acento, como no sistema.</p>
+        <ul class="pa-leg"><li><i class="pa-sw" data-c="0"></i>Estimativa</li><li><i class="pa-sw" data-c="1"></i>Medição</li><li><i class="pa-sw" data-c="2"></i>Calculo</li><li><i class="pa-sw"></i>Vazia</li></ul>
+        <div class="pa-chart dash-skeleton" data-draw="met" data-source="metodologia"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pa-sec" id="recortes">
+    <h2 class="pa-h2">Recortes por UF e por categoria de atividade</h2>
+    <div class="pa-filtros">
+      <label>Comparar por
+        <select class="dash-select" id="f-ind" aria-label="Indicador dos recortes">
+          <option value="registros">Registros</option>
+          <option value="cnpjs">CNPJs</option>
+          <option value="mediana">Mediana (t/ano)</option>
+          <option value="pct_medicao">% declarado por medição</option>
+          <option value="ge1e6">Registros ≥ 1 milhão de t</option>
+        </select>
+      </label>
+    </div>
+    <div class="pa-grid2">
+      <div class="pa-card" id="g-uf">
+        <h3 class="pa-h3">Por UF</h3>
+        <p class="pa-note">Aponte para uma barra para ver os demais indicadores da UF.</p>
+        <div class="pa-chart pa-tall dash-skeleton" data-draw="uf" data-source="uf"></div>
+      </div>
+      <div class="pa-card" id="g-categoria">
+        <h3 class="pa-h3">Por categoria de atividade</h3>
+        <p class="pa-note">Categorias 21 a 24, 98 e 100 ainda precisam ser conferidas contra os anexos da IN 22/2021.</p>
+        <div class="pa-chart pa-tall dash-skeleton" data-draw="cat" data-source="categoria"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pa-sec" id="qualidade">
+    <h2 class="pa-h2">Qualidade dos dados</h2>
+    <div class="pa-card" id="t-indicadores">
+      <h3 class="pa-h3">Indicadores de erro de preenchimento</h3>
+      <p class="pa-note">Série = mesmo CNPJ, categoria, detalhe e poluente. Linhas do mesmo ano na mesma série são somadas antes de comparar anos.</p>
+      <div class="pa-tw">
+        <table class="pa-t" data-source="qualidade" data-row-key="id">
+          <thead><tr><th data-field="indicador">Indicador</th><th class="n" data-field="n">Ocorrências</th><th class="n" data-field="base">Base</th><th data-field="base_desc">Base (o que conta)</th><th class="n" data-field="pct">%</th></tr></thead>
+          <tbody data-draw="t-qual"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pa-card" id="t-extremos">
+      <h3 class="pa-h3">Registros de 1 milhão de t ou mais (<span class="dash-skeleton" data-draw="kpi" data-k="ge1e6" data-f="n">—</span>)</h3>
+      <p class="pa-note">Do maior para o menor. “× mediana” compara o valor com a mediana dos outros anos da mesma série: perto de 1.000 sugere troca de kg por t.</p>
+      <div class="pa-tw">
+        <table class="pa-t" data-source="extremos" data-row-key="id">
+          <thead><tr><th class="n" data-field="quantidade">Quantidade (t)</th><th data-field="pol">Poluente</th><th class="n" data-field="ano">Ano</th><th data-field="razao_social">Razão social</th><th data-field="cnpj">CNPJ</th><th data-field="uf">UF</th><th data-field="categoria">Categoria</th><th data-field="metodologia">Metodologia</th><th data-field="situacao">Situação</th><th class="n" data-field="mediana_outros_anos">Mediana outros anos (t)</th><th class="n" data-field="vezes_mediana">× mediana</th></tr></thead>
+          <tbody data-draw="t-ext"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pa-card" id="t-kgt">
+      <h3 class="pa-h3">Pares de anos com salto de ≈ 1.000 vezes (<span class="dash-skeleton" data-draw="qn" data-o="4">—</span>)</h3>
+      <p class="pa-note">Anos seguidos da mesma série cuja razão fica entre 900 e 1.100: indício de valor informado em kg no campo de toneladas. Ordenados pelo maior valor do par.</p>
+      <div class="pa-tw">
+        <table class="pa-t" data-source="kg_t" data-row-key="id">
+          <thead><tr><th data-field="pol">Poluente</th><th data-field="razao_social">Razão social</th><th data-field="cnpj">CNPJ</th><th data-field="uf">UF</th><th class="n" data-field="categoria">Cat.</th><th class="n" data-field="ano_1">Ano 1</th><th class="n" data-field="valor_1">Valor 1 (t)</th><th class="n" data-field="ano_2">Ano 2</th><th class="n" data-field="valor_2">Valor 2 (t)</th><th class="n" data-field="razao">Razão</th><th data-field="sentido">Sentido</th></tr></thead>
+          <tbody data-draw="t-kgt"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <details class="pa-det" id="notas">
+    <summary>Como os números foram calculados</summary>
+    <ul>
+      <li>Fonte: dados_nov_2026.csv (extração de 23/11/2026, 236.728 linhas). Valores com vírgula de milhar (“1,000.00”) foram convertidos; nenhum registro foi corrigido ou excluído.</li>
+      <li>Poluentes: MP, CO, NOx e SOx são os quatro da lista atual do formulário. “Outros” reúne nomes de anos antigos, inclusive variantes como “Dióxido de enxofre” e “Monóxido de carbono” sem sigla.</li>
+      <li>Mediana e percentis (P25, P75, P90) são calculados sobre os registros, incluindo zeros. A soma é mostrada só para evidenciar o peso dos valores extremos.</li>
+      <li>Pares de anos: mesma série em anos seguidos. Razão ≈ 1.000 = entre 900 e 1.100 com os dois anos acima de zero; salto &gt; 3,5 ordens = razão acima de 3.162. Cópia = valor idêntico nos dois anos, incluindo zeros.</li>
+      <li>Linhas duplicadas exatas contam só as cópias além da primeira. Por diferenças de definição, alguns números diferem um pouco do perfilamento de 25/11/2026 (por exemplo, 334 pares kg↔t aqui contra 327 lá).</li>
+      <li>CNPJ e razão social aparecem só nas tabelas de registros extremos e de pares kg↔t, para apoiar a verificação caso a caso.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['R$', '']});
+  const fInt = L.format(',d'), f2 = L.format(',.2~f'), f1 = L.format(',.1f'), f3 = L.format(',.3~r');
+  function t(v) {
+    if (v == null || isNaN(v)) return '—';
+    const a = Math.abs(v);
+    if (a >= 1e12) return f3(v / 1e12) + ' tri';
+    if (a >= 1e9) return f3(v / 1e9) + ' bi';
+    if (a >= 1e6) return f3(v / 1e6) + ' mi';
+    if (a >= 1e4) return fInt(Math.round(v));
+    return f2(v);
+  }
+  function full(v) { if (v == null || isNaN(v)) return '—'; return Math.abs(v) >= 1e4 ? fInt(Math.round(v)) : f2(v); }
+  const PA = window.PA = {};
+  PA.fmt = {
+    n: (v) => (v == null ? '—' : fInt(v)),
+    t: t, full: full,
+    p: (v) => (v == null ? '—' : f1(v) + '%'),
+    x: (v) => (v == null ? '—' : (Math.abs(v) >= 1e4 ? fInt(Math.round(v)) : L.format(',.1f')(v)))
+  };
+  PA.polNome = {Todos: 'todos os poluentes', MP: 'material particulado (MP)', CO: 'monóxido de carbono (CO)', NOx: 'óxidos de nitrogênio (NOx)', SOx: 'óxidos de enxofre (SOx)', Outros: 'poluentes fora da lista atual'};
+  PA.pol = () => { const p = dash.params().pol; return PA.polNome[p] ? p : 'Todos'; };
+  PA.ind = () => { const v = dash.params().indic; return ['registros', 'cnpjs', 'mediana', 'pct_medicao', 'ge1e6'].includes(v) ? v : 'registros'; };
+  PA.rows = (id) => dash.data(id).data.filter((r) => r.pol === PA.pol());
+  PA.guard = (el, ids) => {
+    for (const id of ids) {
+      const s = dash.data(id).status;
+      if (s === 'loading') { el.replaceChildren(); el.classList.add('dash-skeleton'); return false; }
+      if (s !== 'ok') {
+        el.classList.remove('dash-skeleton');
+        const p = document.createElement('p');
+        p.className = 'pa-err';
+        p.textContent = (s === 'error' || s === 'missing') ? 'Não foi possível carregar estes dados.' : '—';
+        el.replaceChildren(p);
+        return false;
+      }
+    }
+    el.classList.remove('dash-skeleton');
+    el.replaceChildren();
+    return true;
+  };
+  PA.tip = (el) => {
+    const tp = document.createElement('div');
+    tp.className = 'pa-tip';
+    el.appendChild(tp);
+    return {
+      show(ev, lines) {
+        tp.replaceChildren(...lines.map((l, i) => { const d = document.createElement('div'); if (i === 0) d.className = 'pa-tip-h'; d.textContent = l; return d; }));
+        tp.style.opacity = 1;
+        const r = el.getBoundingClientRect();
+        let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+        const w = tp.offsetWidth, h = tp.offsetHeight;
+        if (x + w > el.clientWidth) x = Math.max(0, ev.clientX - r.left - w - 12);
+        if (y + h > el.clientHeight) y = Math.max(0, ev.clientY - r.top - h - 12);
+        tp.style.left = x + 'px'; tp.style.top = y + 'px';
+      },
+      hide() { tp.style.opacity = 0; }
+    };
+  };
+  PA.fit = (node, maxW) => {
+    let s = node.textContent;
+    if (node.getComputedTextLength() <= maxW) return;
+    while (s.length > 4 && node.getComputedTextLength() > maxW) { s = s.slice(0, -2); node.textContent = s + '…'; }
+  };
+  PA.symTicks = (maxV) => {
+    let ticks = [];
+    for (let p = -2; Math.pow(10, p) <= maxV; p++) ticks.push(+Math.pow(10, p).toPrecision(1));
+    while (ticks.length > 6) ticks = ticks.filter((_, i) => i % 2 === 0);
+    return [0].concat(ticks);
+  };
+  // Gráfico por ano: barras, linhas e faixa opcionais
+  PA.xy = (el, o) => {
+    const W = el.clientWidth; if (!W) return;
+    const H = o.height || 260;
+    const vals = [].concat(...o.series.map((s) => s.values), o.band ? o.band.hi : [], o.bars ? o.bars.values : []).filter((v) => v != null);
+    const maxV = d3.max(vals) || 1;
+    let y, ticks;
+    if (o.scale === 'symlog') { y = d3.scaleSymlog().constant(0.01).domain([0, maxV * 1.5]); ticks = PA.symTicks(maxV * 1.5); }
+    else { y = d3.scaleLinear([0, maxV * 1.05]).nice(); ticks = y.ticks(5); }
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', o.aria);
+    const ms = svg.append('g').attr('class', 'pa-ax');
+    let lw = 0;
+    ticks.forEach((tk) => { const tx = ms.append('text').text(o.fmt(tk)); lw = Math.max(lw, tx.node().getComputedTextLength()); });
+    ms.remove();
+    const m = {t: 10, r: 14, b: 24, l: Math.ceil(lw) + 10};
+    const iw = Math.max(40, W - m.l - m.r), ih = H - m.t - m.b;
+    y.range([ih, 0]);
+    ticks = ticks.reduce((acc, tk) => { if (!acc.length || Math.abs(y(acc[acc.length - 1]) - y(tk)) >= 18) acc.push(tk); return acc; }, []);
+    const x = d3.scaleBand(o.xs, [0, iw]).padding(0.25);
+    const cx = (d) => x(d) + x.bandwidth() / 2;
+    const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    g.append('g').selectAll('line').data(ticks).join('line').attr('x1', 0).attr('x2', iw).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    g.append('g').attr('class', 'pa-ax').selectAll('text').data(ticks).join('text').attr('x', -6).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text(o.fmt);
+    const every = x.step() < 36 ? Math.ceil(36 / x.step()) : 1;
+    g.append('g').attr('class', 'pa-ax').selectAll('text').data(o.xs.filter((_, i) => i % every === 0)).join('text').attr('x', cx).attr('y', ih + 16).attr('text-anchor', 'middle').text((d) => d);
+    if (o.bars) g.append('g').selectAll('rect').data(o.xs).join('rect').attr('x', (d) => x(d)).attr('width', x.bandwidth()).attr('y', (d, i) => y(o.bars.values[i] || 0)).attr('height', (d, i) => ih - y(o.bars.values[i] || 0)).attr('rx', 2).style('fill', o.bars.color);
+    if (o.band) {
+      const area = d3.area().x((d) => cx(d)).y0((d, i) => y(o.band.lo[i])).y1((d, i) => y(o.band.hi[i]));
+      g.append('path').datum(o.xs).attr('d', area).style('fill', o.band.color).style('opacity', 0.18);
+    }
+    o.series.forEach((s) => {
+      const pts = o.xs.map((d, i) => [d, s.values[i]]).filter((p) => p[1] != null);
+      g.append('path').datum(pts).attr('d', d3.line().x((p) => cx(p[0])).y((p) => y(p[1]))).style('fill', 'none').style('stroke', s.color).style('stroke-width', 2);
+      g.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (p) => cx(p[0])).attr('cy', (p) => y(p[1])).attr('r', 3).style('fill', s.color);
+    });
+    const tt = PA.tip(el);
+    const guide = g.append('line').attr('y1', 0).attr('y2', ih).style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
+    g.append('rect').attr('width', iw).attr('height', ih).style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const i = d3.minIndex(o.xs, (d) => Math.abs(cx(d) - mx));
+        guide.attr('x1', cx(o.xs[i])).attr('x2', cx(o.xs[i])).style('opacity', 1);
+        tt.show(ev, o.tip(i));
+      })
+      .on('pointerleave', () => { guide.style('opacity', 0); tt.hide(); });
+  };
+  // Barras horizontais: rótulo à esquerda (inline) ou acima da barra
+  PA.hbars = (el, data, o) => {
+    const W = el.clientWidth; if (!W || !data.length) return;
+    const inline = !!o.inline, rowH = inline ? 22 : 36;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', data.length * rowH).attr('role', 'img').attr('aria-label', o.aria);
+    let vw = 0, lw = 0;
+    const ms = svg.append('g');
+    data.forEach((d) => { const tx = ms.append('text').attr('class', 'pa-val').text(o.fmt(o.value(d))); vw = Math.max(vw, tx.node().getComputedTextLength()); });
+    if (inline) data.forEach((d) => { const tx = ms.append('text').attr('class', 'pa-lab').text(o.label(d)); lw = Math.max(lw, tx.node().getComputedTextLength()); });
+    ms.remove();
+    if (inline) lw += 8;
+    const bw = Math.max(20, W - lw - vw - 10);
+    const x = d3.scaleLinear([0, d3.max(data, o.value) || 1], [0, bw]);
+    const g = svg.selectAll('g.r').data(data).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${i * rowH})`);
+    const by = inline ? 4 : 19, bh = inline ? rowH - 8 : 11;
+    if (inline) g.append('text').attr('class', 'pa-lab').attr('x', lw - 8).attr('y', rowH / 2).attr('dy', '0.32em').attr('text-anchor', 'end').text(o.label);
+    else g.append('text').attr('class', 'pa-lab').attr('x', 0).attr('y', 12).text(o.label).each(function () { PA.fit(this, W - 4); });
+    g.append('rect').attr('x', lw).attr('y', by).attr('height', bh).attr('rx', 2).attr('width', (d) => Math.max(o.value(d) > 0 ? 1 : 0, x(o.value(d) || 0))).style('fill', (d) => o.color(d));
+    g.append('text').attr('class', 'pa-val').attr('x', (d) => lw + x(o.value(d) || 0) + 6).attr('y', by + bh / 2).attr('dy', '0.32em').text((d) => o.fmt(o.value(d)));
+    const tt = PA.tip(el);
+    g.append('rect').attr('width', W).attr('height', rowH).style('fill', 'transparent')
+      .on('pointermove', (ev, d) => tt.show(ev, o.tip(d))).on('pointerleave', () => tt.hide());
+  };
+  document.querySelectorAll('.pa-sw[data-c]').forEach((s) => { s.style.background = dash.colors[+s.dataset.c]; if (s.classList.contains('pa-sw-band')) s.style.opacity = 0.3; });
+  document.querySelectorAll('#f-pol').forEach((s) => { s.value = PA.pol(); s.addEventListener('change', () => dash.setParams({pol: s.value})); });
+  document.querySelectorAll('#f-ind').forEach((s) => { s.value = PA.ind(); s.addEventListener('change', () => dash.setParams({indic: s.value})); });
+  dash.onData(() => {
+    document.querySelectorAll('#f-pol').forEach((s) => { if (document.activeElement !== s) s.value = PA.pol(); });
+    document.querySelectorAll('#f-ind').forEach((s) => { if (document.activeElement !== s) s.value = PA.ind(); });
+  });
+})();
+</script>
+
+<script>
+dash.draw('polnome', (el) => { el.textContent = PA.polNome[PA.pol()]; });
+
+dash.draw('kpi', (el) => {
+  const d = dash.data('kpis');
+  if (d.status !== 'ok') { el.textContent = '—'; el.classList.toggle('dash-skeleton', d.status === 'loading'); return; }
+  el.classList.remove('dash-skeleton');
+  const p = PA.pol(), k = el.dataset.k, f = el.dataset.f || 'n';
+  const row = d.data.find((r) => r.pol === p);
+  const s = document.createElement('span');
+  s.dataset.source = 'kpis'; s.dataset.field = k; s.dataset.where = 'pol=' + encodeURIComponent(p);
+  s.textContent = row ? PA.fmt[f](row[k]) : '—';
+  el.replaceChildren(s);
+});
+
+dash.draw('qn', (el) => {
+  const d = dash.data('qualidade');
+  if (d.status !== 'ok') { el.textContent = '—'; el.classList.toggle('dash-skeleton', d.status === 'loading'); return; }
+  el.classList.remove('dash-skeleton');
+  const id = PA.pol() + '-' + String(el.dataset.o).padStart(2, '0');
+  const row = d.data.find((r) => r.id === id);
+  const s = document.createElement('span');
+  s.dataset.source = 'qualidade'; s.dataset.field = 'n'; s.dataset.where = 'id=' + encodeURIComponent(id);
+  s.textContent = row ? PA.fmt.n(row.n) : '—';
+  el.replaceChildren(s);
+});
+
+dash.draw('ano-reg', (el) => {
+  if (!PA.guard(el, ['por_ano'])) return;
+  const r = PA.rows('por_ano').sort((a, b) => a.ano - b.ano);
+  PA.xy(el, {
+    xs: r.map((d) => d.ano), scale: 'linear', fmt: PA.fmt.n,
+    bars: {values: r.map((d) => d.registros), color: dash.colors[0]},
+    series: [{values: r.map((d) => d.cnpjs), color: dash.colors[1]}],
+    aria: 'Registros (barras) e CNPJs declarantes (linha) por ano-base',
+    tip: (i) => [String(r[i].ano), 'Registros: ' + PA.fmt.n(r[i].registros), 'CNPJs: ' + PA.fmt.n(r[i].cnpjs)]
+  });
+});
+
+dash.draw('ano-soma', (el) => {
+  if (!PA.guard(el, ['por_ano'])) return;
+  const r = PA.rows('por_ano').sort((a, b) => a.ano - b.ano);
+  PA.xy(el, {
+    xs: r.map((d) => d.ano), scale: 'symlog', fmt: PA.fmt.t,
+    series: [
+      {values: r.map((d) => d.soma_bruta), color: dash.colors[0]},
+      {values: r.map((d) => d.soma_sem_1e6), color: dash.colors[1]},
+      {values: r.map((d) => d.soma_sem_1e5), color: dash.colors[2]}
+    ],
+    aria: 'Soma anual declarada em toneladas, bruta e sem registros extremos, em escala logarítmica',
+    tip: (i) => [String(r[i].ano), 'Bruta: ' + PA.fmt.t(r[i].soma_bruta) + ' t', 'Sem ≥ 1 mi t: ' + PA.fmt.t(r[i].soma_sem_1e6) + ' t', 'Sem ≥ 100 mil t: ' + PA.fmt.t(r[i].soma_sem_1e5) + ' t']
+  });
+});
+
+dash.draw('ano-dist', (el) => {
+  if (!PA.guard(el, ['por_ano'])) return;
+  const r = PA.rows('por_ano').sort((a, b) => a.ano - b.ano);
+  PA.xy(el, {
+    xs: r.map((d) => d.ano), scale: 'symlog', fmt: PA.fmt.t,
+    band: {lo: r.map((d) => d.p25), hi: r.map((d) => d.p75), color: dash.colors[0]},
+    series: [{values: r.map((d) => d.mediana), color: dash.colors[0]}, {values: r.map((d) => d.p90), color: dash.colors[1]}],
+    aria: 'Mediana, P90 e faixa P25 a P75 das quantidades declaradas por ano-base, em escala logarítmica',
+    tip: (i) => [String(r[i].ano), 'P25: ' + PA.fmt.t(r[i].p25) + ' t', 'Mediana: ' + PA.fmt.t(r[i].mediana) + ' t', 'P75: ' + PA.fmt.t(r[i].p75) + ' t', 'P90: ' + PA.fmt.t(r[i].p90) + ' t']
+  });
+});
+
+dash.draw('faixas', (el) => {
+  if (!PA.guard(el, ['faixas'])) return;
+  const r = PA.rows('faixas').sort((a, b) => a.ordem - b.ordem);
+  PA.hbars(el, r, {
+    label: (d) => d.faixa, value: (d) => d.registros, fmt: PA.fmt.n,
+    color: (d) => (d.ordem >= 11 ? 'var(--cds-chart-status-critical)' : dash.colors[0]),
+    aria: 'Número de registros por faixa de ordem de grandeza da quantidade declarada',
+    tip: (d) => [d.faixa + ' t/ano', PA.fmt.n(d.registros) + ' registros', PA.fmt.p(d.pct) + ' do total']
+  });
+});
+
+dash.draw('met', (el) => {
+  if (!PA.guard(el, ['metodologia'])) return;
+  const r = PA.rows('metodologia').sort((a, b) => a.ano - b.ano);
+  const keys = ['Estimativa', 'Medição', 'Calculo', 'vazio'];
+  const cols = [dash.colors[0], dash.colors[1], dash.colors[2], 'var(--cds-chart-muted)'];
+  const W = el.clientWidth; if (!W || !r.length) return;
+  const H = 260, m = {t: 10, r: 8, b: 24, l: 40};
+  const iw = Math.max(40, W - m.l - m.r), ih = H - m.t - m.b;
+  const x = d3.scaleBand(r.map((d) => d.ano), [0, iw]).padding(0.2);
+  const y = d3.scaleLinear([0, 100], [ih, 0]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Participação de cada metodologia nos registros, por ano-base');
+  const g = svg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+  g.append('g').selectAll('line').data([0, 25, 50, 75, 100]).join('line').attr('x1', 0).attr('x2', iw).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+  g.append('g').attr('class', 'pa-ax').selectAll('text').data([0, 25, 50, 75, 100]).join('text').attr('x', -6).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => d + '%');
+  const every = x.step() < 36 ? Math.ceil(36 / x.step()) : 1;
+  g.append('g').attr('class', 'pa-ax').selectAll('text').data(r.filter((_, i) => i % every === 0)).join('text').attr('x', (d) => x(d.ano) + x.bandwidth() / 2).attr('y', ih + 16).attr('text-anchor', 'middle').text((d) => d.ano);
+  const pct = r.map((d) => { const o = {ano: d.ano}; keys.forEach((k) => { o[k] = d.total ? (100 * d[k]) / d.total : 0; }); return o; });
+  const st = d3.stack().keys(keys)(pct);
+  st.forEach((layer, li) => {
+    g.append('g').selectAll('rect').data(layer).join('rect').attr('x', (d) => x(d.data.ano)).attr('width', x.bandwidth()).attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1]))).style('fill', cols[li]);
+  });
+  const tt = PA.tip(el);
+  g.append('g').selectAll('rect').data(r).join('rect').attr('x', (d) => x(d.ano)).attr('width', x.bandwidth()).attr('height', ih).style('fill', 'transparent')
+    .on('pointermove', (ev, d) => tt.show(ev, [String(d.ano) + ' · ' + PA.fmt.n(d.total) + ' registros'].concat(keys.map((k) => (k === 'vazio' ? 'Vazia' : k) + ': ' + PA.fmt.p(d.total ? (100 * d[k]) / d.total : null) + ' (' + PA.fmt.n(d[k]) + ')'))))
+    .on('pointerleave', () => tt.hide());
+});
+
+(function () {
+  const nomes = {registros: 'Registros', cnpjs: 'CNPJs', mediana: 'Mediana (t/ano)', pct_medicao: '% por medição', ge1e6: 'Registros ≥ 1 mi t'};
+  const fmtOf = (k) => (k === 'mediana' ? PA.fmt.t : k === 'pct_medicao' ? PA.fmt.p : PA.fmt.n);
+  const tipOf = (titulo, d) => [titulo, 'Registros: ' + PA.fmt.n(d.registros), 'CNPJs: ' + PA.fmt.n(d.cnpjs), 'Mediana: ' + PA.fmt.t(d.mediana) + ' t/ano', '% por medição: ' + PA.fmt.p(d.pct_medicao), 'Registros ≥ 1 mi t: ' + PA.fmt.n(d.ge1e6)];
+  dash.draw('uf', (el) => {
+    if (!PA.guard(el, ['uf'])) return;
+    const k = PA.ind();
+    const r = PA.rows('uf').sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1));
+    PA.hbars(el, r, {inline: true, label: (d) => d.uf, value: (d) => d[k], fmt: fmtOf(k), color: () => dash.colors[0],
+      aria: nomes[k] + ' por UF', tip: (d) => tipOf(d.uf, d)});
+  });
+  dash.draw('cat', (el) => {
+    if (!PA.guard(el, ['categoria'])) return;
+    const k = PA.ind();
+    const r = PA.rows('categoria').sort((a, b) => (b[k] ?? -1) - (a[k] ?? -1));
+    PA.hbars(el, r, {label: (d) => d.categoria, value: (d) => d[k], fmt: fmtOf(k), color: () => dash.colors[0],
+      aria: nomes[k] + ' por categoria de atividade', tip: (d) => tipOf(d.categoria, d).concat(['P90: ' + PA.fmt.t(d.p90) + ' t/ano'])});
+  });
+})();
+
+(function () {
+  function cell(tr, text, cls) { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; tr.appendChild(td); }
+  function body(el, id) {
+    const s = dash.data(id).status;
+    if (s !== 'ok') {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 11;
+      td.textContent = s === 'loading' ? 'Carregando…' : (s === 'error' || s === 'missing') ? 'Não foi possível carregar estes dados.' : '—';
+      tr.appendChild(td);
+      el.replaceChildren(tr);
+      return null;
+    }
+    const p = PA.pol();
+    return dash.data(id).data.filter((r) => p === 'Todos' ? true : r.pol === p);
+  }
+  function empty(el, n) {
+    const tr = document.createElement('tr'); const td = document.createElement('td');
+    td.colSpan = n; td.textContent = 'Nenhum registro para este poluente.'; tr.appendChild(td); el.replaceChildren(tr);
+  }
+  dash.draw('t-qual', (el) => {
+    const s = dash.data('qualidade').status;
+    if (s !== 'ok') { body(el, 'qualidade'); return; }
+    const p = PA.pol();
+    const r = dash.data('qualidade').data.filter((d) => d.pol === p).sort((a, b) => a.ordem - b.ordem);
+    el.replaceChildren(...r.map((d) => {
+      const tr = document.createElement('tr'); tr.dataset.key = d.id;
+      cell(tr, d.indicador, 'w'); cell(tr, PA.fmt.n(d.n), 'n'); cell(tr, PA.fmt.n(d.base), 'n'); cell(tr, d.base_desc); cell(tr, PA.fmt.p(d.pct), 'n');
+      return tr;
+    }));
+  });
+  dash.draw('t-ext', (el) => {
+    const r = body(el, 'extremos'); if (!r) return;
+    if (!r.length) { empty(el, 11); return; }
+    el.replaceChildren(...r.map((d) => {
+      const tr = document.createElement('tr'); tr.dataset.key = d.id;
+      cell(tr, PA.fmt.full(d.quantidade), 'n'); cell(tr, d.pol); cell(tr, String(d.ano), 'n'); cell(tr, d.razao_social, 'w'); cell(tr, d.cnpj);
+      cell(tr, d.uf); cell(tr, d.categoria, 'w'); cell(tr, d.metodologia); cell(tr, d.situacao);
+      cell(tr, PA.fmt.full(d.mediana_outros_anos), 'n'); cell(tr, PA.fmt.x(d.vezes_mediana), 'n');
+      return tr;
+    }));
+  });
+  dash.draw('t-kgt', (el) => {
+    const r = body(el, 'kg_t'); if (!r) return;
+    if (!r.length) { empty(el, 11); return; }
+    el.replaceChildren(...r.map((d) => {
+      const tr = document.createElement('tr'); tr.dataset.key = d.id;
+      cell(tr, d.pol); cell(tr, d.razao_social, 'w'); cell(tr, d.cnpj); cell(tr, d.uf); cell(tr, String(d.categoria), 'n');
+      cell(tr, String(d.ano_1), 'n'); cell(tr, PA.fmt.full(d.valor_1), 'n'); cell(tr, String(d.ano_2), 'n'); cell(tr, PA.fmt.full(d.valor_2), 'n');
+      cell(tr, PA.fmt.x(d.razao), 'n'); cell(tr, d.sentido);
+      return tr;
+    }));
+  });
+})();
+</script>
