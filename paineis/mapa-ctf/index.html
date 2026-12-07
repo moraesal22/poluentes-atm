@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa CTF/APP – Poluentes Atmosféricos</title>
+<meta name="claude:search" content="Mapa interativo dos estabelecimentos inscritos no Cadastro Técnico Federal cujas atividades obrigam o preenchimento do formulário de poluentes atmosféricos do relatório anual. Permite filtrar por estado, categoria, atividade, potencial poluidor e situação do certificado, ver densidade e checar a qualidade das coordenadas. Painel de mapa com pontos sobre silhueta do Brasil, filtros laterais e tabelas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta interna de análise, sóbria, de mesa de gráficos de jornal.
+   IDEA: uma carta cadastral de fontes fixas — o país desenhado pelos próprios cadastros.
+   PICTURE: o mapa em canvas, grande, com a silhueta do Brasil formada pela grade de cadastros do CTF.
+   COLOUR and TYPE: branco, tinta #121212, vermelho #e3120b só para alertas, ardósia #2e6f8e; Source Serif 4 + Inter.
+   LAYOUT: título-achado, números-chave, mapa com filtros ao lado, tabelas embaixo, notas de método. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8edf0);--mut:light-dark(#5b6670,#9aa8b1);--rule:light-dark(#d9e1e6,#2a3842);--panel:light-dark(#e3ecf0,#17242b);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb3d2);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1400px;margin:0 auto}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:40px;padding:6px 10px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-top:6px solid var(--red)}
+h1{font-size:clamp(28px,3.6vw,44px);max-width:30ch;margin-top:6px}
+.dek{max-width:78ch;margin:12px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;margin-top:22px;border-top:1px solid var(--rule)}
+.kpi{padding:12px 16px 4px 0;border-right:1px solid var(--rule);margin-right:16px}.kpi:last-child{border:0}
+.kpi b{display:block;font:600 clamp(24px,2.6vw,34px)/1.1 "Source Serif 4",serif}
+.kpi span{font-size:13px;color:var(--mut)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2n){border:0}}
+</style>
+<header class="band top">
+  <div class="mut" style="font-size:13px">Ibama · Dirapp · uso interno</div>
+  <h1 id="h1">Estabelecimentos obrigados a declarar poluentes atmosféricos</h1>
+  <p class="dek mut">Pessoas jurídicas do CTF/APP com situação ativa ou suspensa e com pelo menos uma atividade vigente que obriga o formulário <i>Emissões de Poluentes Atmosféricos</i> do RAPP (IN Ibama nº 22/2021, Anexos I a XIX). Fontes: dados abertos do Ibama (CTF/APP e RAPP – Emissões de Poluentes Atmosféricos), atualizados automaticamente. <span id="fonte"></span> Os números abaixo seguem os filtros.</p>
+  <div class="kpis" id="kpis"><div class="kpi"><b>…</b><span>carregando</span></div></div>
+</header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-top:0}
+@media(max-width:960px){.work{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mapbox{position:relative;height:min(72vh,680px);min-height:380px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;overflow:hidden;touch-action:none;cursor:grab}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:40px;padding:0;font-size:20px;background:var(--bg)}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mut);pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.4;max-width:300px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.side{display:flex;flex-direction:column;gap:14px}
+.side label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.side select,.side input[type=search]{width:100%}
+.checks{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}.checks label{display:flex;align-items:center;gap:6px;color:var(--ink);margin:0;min-height:30px}
+.checks input{width:18px;height:18px;min-height:0}
+fieldset{border:0;padding:0;margin:0}legend{font-size:13px;color:var(--mut);padding:0;margin-bottom:2px}
+#hits{list-style:none;margin:6px 0 0;padding:0;max-height:180px;overflow:auto;font-size:14px}
+#hits li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;min-height:40px}
+.card{background:var(--panel);border-radius:8px;padding:14px;font-size:14px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:2px 8px;margin:0}.card dt{color:var(--mut)}.card dd{margin:0;overflow-wrap:anywhere}
+.flag{color:var(--red);font-weight:600}
+</style>
+<section class="band work">
+  <div>
+    <div class="bar">
+      <span class="mut" style="font-size:13px">Cor</span>
+      <div class="seg" id="colorBy"><button data-v="pp" aria-pressed="true">Potencial</button><button data-v="cr" aria-pressed="false">Certificado</button><button data-v="q" aria-pressed="false">Coordenada</button><button data-v="dec" aria-pressed="false" hidden>Declaração</button></div>
+      <span class="mut" style="font-size:13px">Visão</span>
+      <div class="seg" id="mode"><button data-v="pt" aria-pressed="true">Pontos</button><button data-v="dens" aria-pressed="false">Densidade</button></div>
+      <span class="em" hidden><label class="mut" style="font-size:13px" for="fano">Ano-base</label> <select id="fano"></select></span>
+      <span class="em" hidden><label class="mut" style="font-size:13px" for="fw">Densidade de</label> <select id="fw"><option value="n">estabelecimentos</option><option value="0">MP declarado (t)</option><option value="1">CO declarado (t)</option><option value="2">SOx declarado (t)</option><option value="3">NOx declarado (t)</option></select></span>
+    </div>
+    <div class="mapbox" id="mapbox">
+      <canvas id="cv" aria-label="Mapa dos estabelecimentos"></canvas>
+      <div id="load">Carregando dados…</div>
+      <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Ver o recorte inteiro" style="font-size:14px">⤢</button></div>
+      <div id="tip"></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="mut" style="font-size:13px;margin:6px 0 0">Arraste para mover, use a roda do mouse ou pinça para zoom, clique num ponto para ver o detalhe. O fundo é a grade de todos os cadastros do CTF/APP (0,1°), em tons por UF; não há limites oficiais desenhados.</p>
+  </div>
+  <aside class="side">
+    <div><label for="q">Buscar CNPJ ou razão social</label><input type="search" id="q" placeholder="ex.: 33000167 ou cimento" autocomplete="off"><ul id="hits"></ul></div>
+    <div><label for="fuf">UF</label><select id="fuf"><option value="">Todas</option></select></div>
+    <div><label for="fcat">Categoria</label><select id="fcat"><option value="">Todas</option></select></div>
+    <div><label for="fact">Atividade</label><select id="fact"><option value="">Todas</option></select></div>
+    <fieldset><legend>Potencial poluidor (maior entre as atividades)</legend><div class="checks" id="fpp"></div></fieldset>
+    <fieldset><legend>Certificado de Regularidade (último emitido)</legend><div class="checks" id="fcr"></div></fieldset>
+    <fieldset><legend>Situação cadastral</legend><div class="checks" id="fsit"></div></fieldset>
+    <fieldset><legend>Coordenada</legend><div class="checks" id="fq"></div></fieldset>
+    <fieldset class="em" hidden><legend>Declaração no ano-base escolhido</legend><div class="checks" id="fdec"></div></fieldset>
+    <div id="detail" class="card"><h3>Detalhe</h3><span class="mut">Clique num ponto ou num resultado da busca.</span></div>
+  </aside>
+</section>
+
+<style>
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+@media(max-width:960px){.grid3{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin-bottom:10px}
+.rows{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px;align-items:center;cursor:pointer;border:0;background:none;padding:2px 0;text-align:left;min-height:0}
+.row .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .trk{grid-column:1/-1;height:6px;background:var(--panel);border-radius:3px}.row .trk i{display:block;height:100%;background:var(--slate);border-radius:3px}
+.row .num{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}th{font-weight:500;color:var(--mut);font-size:13px}td.n,th.n{text-align:right}
+.copy{margin-top:12px}
+</style>
+<section class="band">
+  <div class="grid3">
+    <div><h2>Por categoria</h2><div class="rows" id="bycat"></div></div>
+    <div><h2>Municípios com mais estabelecimentos</h2><table><thead><tr><th>Município</th><th class="n">Total</th><th class="n">Alto PP</th></tr></thead><tbody id="bymun"></tbody></table></div>
+    <div><h2>Alertas de coordenada</h2><table><thead><tr><th>Alerta</th><th class="n">Estab.</th></tr></thead><tbody id="byq"></tbody></table>
+      <p class="mut" style="font-size:13px">Um estabelecimento pode ter mais de um alerta. Os sem coordenada e os fora do território não aparecem no mapa.</p>
+      <button class="copy" id="copy">Copiar lista filtrada (CSV)</button> <span id="copymsg" class="mut" style="font-size:13px"></span></div>
+  </div>
+</section>
+
+<style>.notes{max-width:80ch;font-size:15px}.notes li{margin-bottom:6px}</style>
+<section class="band notes">
+  <h2>Método e limites</h2>
+  <ul>
+    <li><b>Universo.</b> Atividades do CTF/APP para as quais a IN 22/2021 exige o formulário Poluentes Atmosféricos: categorias 1 a 16 (exceto 1-1 e 3-12) e, na categoria 17, as atividades 17-1, 17-4, 17-5, 17-57 a 17-61, 17-63 a 17-66 e 17-69. Foram mantidos CNPJs com situação Ativa ou Suspensa e com a atividade sem data de término.</li>
+    <li><b>Obrigado não é emissor.</b> A IN restringe o preenchimento a quem tem chaminé. O mapa mostra quem pode ter de declarar, não quem emite nem quanto.</li>
+    <li><b>Potencial poluidor</b> é o do Anexo VIII da Lei 6.938/1981, informado no CTF; quando o CNPJ tem várias atividades, vale o maior.</li>
+    <li><b>Alertas de coordenada</b> são regras automáticas e indicam onde olhar, não erro confirmado. "UF divergente": o ponto cai numa célula de 0,1° onde pelo menos 90% dos cadastros (mínimo de 10) são de outra UF. "Compartilhada": a mesma coordenada aparece em 5 ou mais CNPJs. "Baixa precisão": até 2 casas decimais na latitude e na longitude (cerca de 1 km).</li>
+    <li><b>Declaração.</b> Cada CNPJ do mapa é ligado ao formulário Poluentes Atmosféricos pelo CNPJ. "Não declarou" quer dizer que não há linha do formulário naquele ano: pode ser estabelecimento sem chaminé (dispensado), relatório justificado, não entregue ou ainda em entrega. Não é, sozinho, indício de infração.</li>
+    <li><b>Carga declarada.</b> Soma das linhas do ano por poluente, em t/ano. Registros com 1 milhão de t ou mais são tratados como erro de preenchimento: ficam fora das somas e o CNPJ recebe alerta. "Mesmo valor nos 4 poluentes" também gera alerta. A regra é provisória e está em <code>scripts/mapa/preparar_emissoes.py</code>.</li>
+    <li><b>Atualização.</b> Um robô do GitHub confere as duas bases todo dia e refaz estes arquivos quando alguma muda.</li>
+  </ul>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s), cv=$('#cv'), box=$('#mapbox'), ctx=cv.getContext('2d'), tip=$('#tip');
+const fmt=n=>n.toLocaleString('pt-BR'), pct=(a,b)=>b?Math.round(100*a/b)+'%':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C=Math.cos(15*Math.PI/180);
+const PP=['–','Pequeno','Médio','Alto'], CR=['Ativo','Cancelado','Nunca emitido'], SIT=['Ativa','Suspensa'];
+const QF=[[1,'Sem coordenada'],[2,'Fora do território'],[4,'UF divergente'],[8,'Compartilhada por 5+ CNPJs'],[16,'Baixa precisão']];
+let D,B,N=null,X,Y,F,UFof,ACT=[],ACAT=[],mask,idx=[],view={k:1,x0:0,y0:0},W=0,H=0,dpr=1;
+const st={colorBy:'pp',mode:'pt',uf:'',cat:'',act:'',pp:new Set([1,2,3]),cr:new Set([0,1,2]),sit:new Set([0,1]),q:'all',sel:-1,dec:new Set([0,1,2]),ano:'',w:'n'};
+let EM=null,DEC=null,EV=null;const POL=['MP','CO','SOx','NOx'],DECL=['Declarou','Declarou com alerta','Não declarou'];
+const decCls=i=>DEC[i]<0?2:(DEC[i]&3)?1:0;
+const t3=v=>v>=100?fmt(Math.round(v)):v.toLocaleString('pt-BR',{maximumFractionDigits:2});
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function css(v){probe.style.color='var('+v+')';return getComputedStyle(probe).color}
+function dark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+let P={};
+function palette(){const d=dark();P={red:css('--red'),ink:css('--ink'),mut:css('--mut'),bg:css('--bg'),
+  pp:d?['#888','#6aabf1','#338ced','#cce3fd']:['#999','#84b9f3','#2370cd','#0e3d7e'],
+  cr:[css('--s1'),css('--s2'),css('--s3')], dec:[css('--s1'),css('--red'),css('--s2')], ok:d?'#7b8a94':'#6f7c85',
+  seq:d?['#0e3d7e','#1757ac','#1b64be','#2370cd','#338ced','#6aabf1','#b6d5f8']:['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'],
+  tint:d?['#1b272e','#22323b','#2a3b45','#182329','#26343c']:['#e6eef2','#d6e2e8','#c9d8e0','#eef3f5','#dbe5ea']}}
+
+async function getJSON(url,label){const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const rd=r.body.getReader();let got=0,parts=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent=label+' '+(got/1048576).toFixed(1)+' MB'}
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))}
+
+let fitted=false;
+function resize(){const r=box.getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!fitted&&W){fitted=true;fit(-74*C,-5.3,-34*C,33.8)}draw()}
+function fit(x1,y1,x2,y2){const dx=Math.max(x2-x1,.05),dy=Math.max(y2-y1,.05);view.k=Math.min(W/dx,H/dy)*.92;view.x0=x1-(W/view.k-dx)/2;view.y0=y1-(H/view.k-dy)/2;draw()}
+function fitIdx(){let xs=[],ys=[];for(const i of idx){xs.push(X[i]);ys.push(Y[i])}
+  if(xs.length<1)return fit(-74*C,-5.3,-34*C,34);xs.sort((a,b)=>a-b);ys.sort((a,b)=>a-b);const q=a=>a[Math.floor((a.length-1)*.005)],r=a=>a[Math.ceil((a.length-1)*.995)];fit(q(xs),q(ys),r(xs),r(ys))}
+function zoomAt(mx,my,z){const ax=view.x0+mx/view.k,ay=view.y0+my/view.k;view.k=Math.min(Math.max(view.k*z,4),60000);view.x0=ax-mx/view.k;view.y0=ay-my/view.k;draw()}
+
+let tintOf=[];
+function prepBase(){const key=new Map();B.cells.forEach(c=>key.set(c[0]+','+c[1],c[2]));
+  const nb=new Map();for(const [k,u] of key){const [i,j]=k.split(',').map(Number);for(const [di,dj] of [[1,0],[0,1]]){const v=key.get((i+di)+','+(j+dj));if(v!==undefined&&v!==u){(nb.get(u)||nb.set(u,new Set()).get(u)).add(v);(nb.get(v)||nb.set(v,new Set()).get(v)).add(u)}}}
+  const order=[...nb.keys()].sort((a,b)=>nb.get(b).size-nb.get(a).size);for(const u of order){const used=new Set([...nb.get(u)].map(v=>tintOf[v]));let c=0;while(used.has(c))c++;tintOf[u]=c%5}}
+
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(render)}
+let grid=new Map(),cellPx=14;
+function render(){raf=0;if(!W)return;ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);if(!B)return;
+  const {k,x0,y0}=view, R=B.r, cw=R*C*k+0.6, ch=R*k+0.6;
+  for(let t=0;t<5;t++){ctx.fillStyle=P.tint[t];ctx.beginPath();for(const c of B.cells){if((tintOf[c[2]]||0)!==t)continue;const sx=(c[0]*R*C-x0)*k,sy=(-(c[1]+1)*R-y0)*k;if(sx>W||sy>H||sx<-cw||sy<-ch)continue;ctx.rect(sx,sy,cw,ch)}ctx.fill()}
+  grid=new Map();
+  if(D&&st.mode==='dens'){const cs=cellPx/k,bins=new Map();let mx=1;for(const i of idx){const gx=Math.floor((X[i]-x0)/cs),gy=Math.floor((Y[i]-y0)/cs);if(gx<-1||gy<-1||gx*cellPx>W||gy*cellPx>H)continue;const wv=st.w==='n'||!EV?1:EV[+st.w][i];if(!wv)continue;const kk=gx+','+gy;const v=(bins.get(kk)||0)+wv;bins.set(kk,v);if(v>mx)mx=v}
+    const L=Math.log(mx+1)||1;for(const [kk,v] of bins){const [gx,gy]=kk.split(',').map(Number);const s=Math.min(6,Math.floor(7*Math.log(v+1)/L));ctx.fillStyle=P.seq[s];ctx.fillRect(gx*cellPx,gy*cellPx,cellPx-1,cellPx-1);grid.set(kk,v)}
+    densMax=mx;legend()}
+  else if(D){const r=Math.max(1.6,Math.min(5,k/40)),groups=new Map();
+    for(const i of idx){const sx=(X[i]-x0)*k,sy=(Y[i]-y0)*k;if(sx<-5||sy<-5||sx>W+5||sy>H+5)continue;const c=colorOf(i);let g=groups.get(c);if(!g)groups.set(c,g=[]);g.push(sx,sy);
+      const kk=Math.floor(sx/16)+','+Math.floor(sy/16);let b=grid.get(kk);if(!b)grid.set(kk,b=[]);b.push(i)}
+    const ordered=[...groups.keys()].sort((a,b)=>rank(a)-rank(b));
+    const sq=r<2.6,d2=r*2;for(const c of ordered){const g=groups.get(c);ctx.fillStyle=c;ctx.beginPath();for(let n=0;n<g.length;n+=2){if(sq)ctx.rect(g[n]-r,g[n+1]-r,d2,d2);else{ctx.moveTo(g[n]+r,g[n+1]);ctx.arc(g[n],g[n+1],r,0,6.2832)}}ctx.fill()}
+    if(st.sel>=0&&mask[st.sel]){const sx=(X[st.sel]-x0)*k,sy=(Y[st.sel]-y0)*k;ctx.lineWidth=2;ctx.strokeStyle=P.bg;ctx.beginPath();ctx.arc(sx,sy,r+5,0,6.2832);ctx.stroke();ctx.strokeStyle=P.ink;ctx.beginPath();ctx.arc(sx,sy,r+3,0,6.2832);ctx.stroke()}}
+  ctx.font='600 12px Inter,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=P.bg;ctx.fillStyle=P.mut;
+  for(const u in B.lab){const [lo,la]=B.lab[u];const sx=(lo*C-x0)*k,sy=(-la-y0)*k;if(sx<0||sy<0||sx>W||sy>H)continue;ctx.strokeText(u,sx,sy);ctx.fillText(u,sx,sy)}}
+let densMax=1;
+function colorOf(i){const f=F[i];if(st.colorBy==='dec')return EM?P.dec[decCls(i)]:P.ok;if(st.colorBy==='pp')return P.pp[(f>>3)&3];if(st.colorBy==='cr')return P.cr[(f>>1)&3];return (f>>5)?P.red:P.ok}
+function rank(c){if(st.colorBy==='dec')return [2,0,1].indexOf(P.dec.indexOf(c));if(st.colorBy==='q')return c===P.red?1:0;if(st.colorBy==='pp')return P.pp.indexOf(c);return [1,2,0].indexOf(P.cr.indexOf(c))}
+
+function legend(){let h='';if(st.mode==='dens'){h='<span>'+(st.w==='n'||!EV?'Estabelecimentos':'t de '+POL[+st.w]+' declaradas em '+st.ano)+' por célula de '+cellPx+' px (escala log):</span>'+P.seq.map((c,s)=>'<span><i style="background:'+c+';border-radius:2px"></i>'+(s===0?'mín.':s===6?t3(densMax):'')+'</span>').join('')}
+  else if(st.colorBy==='dec')h=[0,1,2].map(c=>'<span><i style="background:'+P.dec[c]+'"></i>'+DECL[c]+(EM?' em '+st.ano:'')+'</span>').join('');
+  else if(st.colorBy==='pp')h=[3,2,1].map(p=>'<span><i style="background:'+P.pp[p]+'"></i>'+PP[p]+'</span>').join('');
+  else if(st.colorBy==='cr')h=[0,1,2].map(c=>'<span><i style="background:'+P.cr[c]+'"></i>CR '+CR[c].toLowerCase()+'</span>').join('');
+  else h='<span><i style="background:'+P.ok+'"></i>Sem alerta</span><span><i style="background:'+P.red+'"></i>Com alerta (UF divergente, compartilhada ou baixa precisão)</span>';
+  $('#legend').innerHTML=h}
+
+function hasCat(i,c){const a=D.a[i];if(typeof a==='number')return ACAT[a]===c;return a.some(x=>ACAT[x]===c)}
+function hasAct(i,t){const a=D.a[i];return typeof a==='number'?a===t:a.includes(t)}
+function apply(){const n=D.n,cat=st.cat===''?-1:+st.cat,act=st.act===''?-1:+st.act,uf=st.uf===''?-1:+st.uf;mask=new Uint8Array(n);idx=[];
+  const agg={n:0,alto:0,crA:0,qa:0,dl:0,cat:new Map(),mun:new Map(),q:[0,0,0,0,0]};
+  for(let i=0;i<n;i++){const f=F[i],q=f>>5;if(uf>=0&&UFof[i]!==uf)continue;if(!st.pp.has((f>>3)&3)||!st.cr.has((f>>1)&3)||!st.sit.has(f&1))continue;
+    if(st.q==='flag'&&!q)continue;if(st.q==='ok'&&q)continue;if(EM&&!st.dec.has(decCls(i)))continue;if(cat>=0&&!hasCat(i,cat))continue;if(act>=0&&!hasAct(i,act))continue;
+    mask[i]=1;agg.n++;if(EM&&DEC[i]>=0)agg.dl++;if(((f>>3)&3)===3)agg.alto++;if(((f>>1)&3)===0)agg.crA++;if(q)agg.qa++;
+    QF.forEach(([b],k)=>{if(q&b)agg.q[k]++});
+    const a=D.a[i];for(const c of new Set((typeof a==='number'?[a]:a).map(x=>ACAT[x])))agg.cat.set(c,(agg.cat.get(c)||0)+1);
+    const m=D.mun[i];let mm=agg.mun.get(m);if(!mm)agg.mun.set(m,mm=[0,0]);mm[0]++;if(((f>>3)&3)===3)mm[1]++;
+    if(!(q&3))idx.push(i)}
+  stats(agg);draw()}
+
+function stats(a){$('#kpis').innerHTML=[[fmt(a.n),'estabelecimentos no recorte'],[pct(a.alto,a.n),'com atividade de alto potencial poluidor ('+fmt(a.alto)+')'],[pct(a.crA,a.n),'com último CR ativo ('+fmt(a.crA)+')'],[pct(a.qa,a.n),'com algum alerta de coordenada ('+fmt(a.qa)+')']].concat(EM?[[pct(a.dl,a.n),'declararam o formulário no ano-base '+st.ano+' ('+fmt(a.dl)+')']]:[]).map(([b,s])=>'<div class="kpi"><b class="num">'+b+'</b><span>'+esc(s)+'</span></div>').join('');
+  const cats=[...a.cat].sort((x,y)=>y[1]-x[1]),mx=cats.length?cats[0][1]:1;
+  $('#bycat').innerHTML=cats.map(([c,v])=>'<button class="row" data-cat="'+c+'" title="Filtrar por esta categoria"><span class="lab">'+c+' · '+esc(D.cats[c]||'')+'</span><span class="num">'+fmt(v)+'</span><span class="trk"><i style="width:'+(100*v/mx).toFixed(1)+'%"></i></span></button>').join('')||'<span class="mut">Nada no recorte.</span>';
+  const ms=[...a.mun].sort((x,y)=>y[1][0]-x[1][0]).slice(0,15);
+  $('#bymun').innerHTML=ms.map(([m,v])=>{const mu=D.muns[m];return '<tr><td>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+')</td><td class="n num">'+fmt(v[0])+'</td><td class="n num">'+fmt(v[1])+'</td></tr>'}).join('');
+  $('#byq').innerHTML=QF.map(([b,l],k)=>'<tr><td>'+l+'</td><td class="n num">'+fmt(a.q[k])+'</td></tr>').join('')}
+
+function nearest(mx,my){let best=-1,bd=81;const gx=Math.floor(mx/16),gy=Math.floor(my/16);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((gx+a)+','+(gy+b));if(!l||!Array.isArray(l))continue;for(const i of l){const dx=(X[i]-view.x0)*view.k-mx,dy=(Y[i]-view.y0)*view.k-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}}return best}
+function name(i){return N?N.nome[i]:'(nomes carregando…)'}
+function cnpjFmt(c){return c&&c.length===14?c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):c||''}
+function actsOf(i){const a=D.a[i];return (typeof a==='number'?[a]:a).map(x=>D.acts[x])}
+function showTip(mx,my){let h='';if(st.mode==='dens'){const v=grid.get(Math.floor(mx/cellPx)+','+Math.floor(my/cellPx));if(v)h=st.w==='n'||!EV?'<b>'+fmt(v)+'</b> estabelecimento'+(v>1?'s':'')+' nesta célula':'<b>'+t3(v)+' t</b> de '+POL[+st.w]+' declaradas em '+st.ano+' nesta célula'}
+  else{const i=nearest(mx,my);if(i>=0){const mu=D.muns[D.mun[i]];h='<b>'+esc(name(i))+'</b><br>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+') · '+PP[(F[i]>>3)&3]+'<br><span style="color:var(--mut)">'+esc(actsOf(i).map(x=>x[0]).join(', '))+'</span>'}}
+  if(!h){tip.style.display='none';return}tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(mx+14,W-tw-6)+'px';tip.style.top=(my+14+th>H?my-th-10:my+14)+'px'}
+function select(i){st.sel=i;const f=F[i],q=f>>5,mu=D.muns[D.mun[i]];
+  $('#detail').innerHTML='<h3>'+esc(name(i))+'</h3><dl><dt>CNPJ</dt><dd class="num">'+esc(N?cnpjFmt(N.cnpj[i]):'…')+'</dd><dt>Município</dt><dd>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+')</dd><dt>Coordenada</dt><dd class="num">'+(D.lat[i]||D.lon[i]?(D.lat[i]/1e4).toFixed(4)+', '+(D.lon[i]/1e4).toFixed(4):'—')+'</dd><dt>Atividades</dt><dd>'+actsOf(i).map(x=>esc(x[0]+' '+x[1])).join('<br>')+'</dd><dt>Potencial</dt><dd>'+PP[(f>>3)&3]+'</dd><dt>CR</dt><dd>'+CR[(f>>1)&3]+'</dd><dt>Situação</dt><dd>'+SIT[f&1]+'</dd><dt>Alertas</dt><dd>'+(q?'<span class="flag">'+QF.filter(([b])=>q&b).map(x=>x[1]).join('; ')+'</span>':'nenhum')+'</dd>'+(EM?decHTML(i):'')+'</dl>';
+  draw()}
+
+function bindSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));legend();draw()})}
+function checks(id,items,set,on){$(id).innerHTML=items.map(([v,l])=>'<label><input type="checkbox" value="'+v+'" checked>'+l+'</label>').join('');$(id).addEventListener('change',e=>{const v=+e.target.value;e.target.checked?set.add(v):set.delete(v);on()})}
+function fillActs(){const c=st.cat;$('#fact').innerHTML='<option value="">Todas</option>'+D.acts.map((a,k)=>[a,k]).filter(([a])=>c===''||a[0].split('-')[0]===c).map(([a,k])=>'<option value="'+k+'">'+esc(a[0]+' '+a[1])+'</option>').join('');st.act=''}
+
+function pointer(){const pts=new Map();let moved=0,last=null,pinch=0;const pos=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+  box.addEventListener('pointerdown',e=>{if(e.target!==cv)return;box.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);moved=0;last=p;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  box.addEventListener('pointermove',e=>{const p=pos(e);if(!pts.size){showTip(p[0],p[1]);return}pts.set(e.pointerId,p);
+    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;moved=99;return}
+    const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);view.x0-=dx/view.k;view.y0-=dy/view.k;last=p;tip.style.display='none';draw()});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&moved<5&&st.mode==='pt'&&D){const p=pos(e),i=nearest(p[0],p[1]);if(i>=0)select(i)}};
+  box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('pointerleave',()=>{if(!pts.size)tip.style.display='none'});
+  box.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p[0],p[1],Math.exp(-e.deltaY*.0015))},{passive:false})}
+
+function search(){const t=$('#q').value.trim().toLowerCase(),dig=t.replace(/\D/g,'');const ul=$('#hits');if(t.length<3){ul.innerHTML='';return}
+  if(!N){ul.innerHTML='<li class="mut">Nomes ainda carregando…</li>';return}const out=[];
+  for(let i=0;i<D.n&&out.length<30;i++){if((dig.length>=6&&N.cnpj[i].startsWith(dig))||N.nome[i].toLowerCase().includes(t))out.push(i)}
+  ul.innerHTML=out.length?out.map(i=>'<li><button data-i="'+i+'">'+esc(N.nome[i])+' <span class="mut">· '+esc(D.ufs[D.muns[D.mun[i]][0]])+'</span></button></li>').join(''):'<li class="mut">Nenhum resultado.</li>'}
+
+function copyCSV(){const rows=['cnpj;razao_social;municipio;uf;latitude;longitude;atividades;potencial;cr;situacao;alertas'+(EM?';declaracao_'+st.ano+';'+POL.map(p=>p+'_t').join(';'):'')];let n=0;
+  for(let i=0;i<D.n;i++){if(!mask[i])continue;if(++n>60000)break;const f=F[i],q=f>>5,mu=D.muns[D.mun[i]];
+    rows.push([N?N.cnpj[i]:'',N?'"'+N.nome[i].replace(/"/g,'""')+'"':'',mu[1],D.ufs[mu[0]],D.lat[i]?D.lat[i]/1e4:'',D.lon[i]?D.lon[i]/1e4:'',actsOf(i).map(x=>x[0]).join(' '),PP[(f>>3)&3],CR[(f>>1)&3],SIT[f&1],QF.filter(([b])=>q&b).map(x=>x[1]).join(' | ')].concat(EM?[DECL[decCls(i)]].concat(EV.map(a=>DEC[i]<0?'':a[i])):[]).join(';'))}
+  navigator.clipboard.writeText(rows.join('\n')).then(()=>$('#copymsg').textContent=fmt(Math.min(n,60000))+' linhas copiadas'+(n>60000?' (limite de 60 mil; filtre mais).':'.'),()=>$('#copymsg').textContent='O navegador não permitiu copiar.')}
+
+async function init(){palette();new ResizeObserver(resize).observe(box);pointer();
+  try{B=await getJSON('base.json','Grade de fundo');prepBase();draw();
+    D=await getJSON('core.json','Estabelecimentos');}catch(e){$('#load').textContent='Falha ao carregar os dados: '+e.message;return}
+  F=D.f;X=new Float32Array(D.n);Y=new Float32Array(D.n);UFof=new Uint8Array(D.n);for(let i=0;i<D.n;i++){X[i]=D.lon[i]/1e4*C;Y[i]=-D.lat[i]/1e4;UFof[i]=D.muns[D.mun[i]][0]}
+  ACAT=D.acts.map(a=>+a[0].split('-')[0]);
+  $('#fuf').innerHTML+=D.ufs.map((u,k)=>'<option value="'+k+'">'+u+'</option>').join('');
+  $('#fcat').innerHTML+=Object.keys(D.cats).sort((a,b)=>a-b).map(c=>'<option value="'+c+'">'+c+' · '+esc(D.cats[c])+'</option>').join('');fillActs();
+  checks('#fpp',[[3,'Alto'],[2,'Médio'],[1,'Pequeno']],st.pp,apply);checks('#fcr',[[0,'Ativo'],[1,'Cancelado'],[2,'Nunca emitido']],st.cr,apply);checks('#fsit',[[0,'Ativa'],[1,'Suspensa']],st.sit,apply);
+  $('#fq').innerHTML=[['all','Todas'],['flag','Só com alerta'],['ok','Só sem alerta']].map(([v,l])=>'<label><input type="radio" name="fq" value="'+v+'"'+(v==='all'?' checked':'')+'>'+l+'</label>').join('');
+  $('#fq').addEventListener('change',e=>{st.q=e.target.value;apply()});
+  $('#fuf').addEventListener('change',e=>{st.uf=e.target.value;apply();fitIdx()});
+  $('#fcat').addEventListener('change',e=>{st.cat=e.target.value;fillActs();apply()});
+  $('#fact').addEventListener('change',e=>{st.act=e.target.value;apply()});
+  $('#bycat').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;$('#fcat').value=b.dataset.cat;st.cat=b.dataset.cat;fillActs();apply()});
+  bindSeg('#colorBy','colorBy');bindSeg('#mode','mode');
+  $('#zin').onclick=()=>zoomAt(W/2,H/2,1.6);$('#zout').onclick=()=>zoomAt(W/2,H/2,1/1.6);$('#zfit').onclick=fitIdx;
+  $('#q').addEventListener('input',search);$('#hits').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;select(i);if(D.lat[i]&&!((F[i]>>5)&3)){view.k=Math.max(view.k,3000);view.x0=X[i]-W/2/view.k;view.y0=Y[i]-H/2/view.k;draw()}});
+  $('#copy').onclick=copyCSV;apply();legend();const ld=$('#load');ld.style.placeItems='end start';ld.style.padding='10px 12px';ld.style.fontSize='13px';ld.textContent='Carregando nomes…';
+  const tot=D.f.filter(x=>x>>5).length,um=Math.round(D.n/Math.max(tot,1));$('#h1').textContent=fmt(D.n)+' estabelecimentos devem declarar poluentes atmosféricos; '+(um>1?'1 em cada '+um:pct(tot,D.n))+' tem coordenada com problema';
+  loadExtras();
+  try{N=await getJSON('nomes.json','Nomes');$('#load').textContent='';if(st.sel>=0)select(st.sel);search()}catch(e){$('#load').textContent='Nomes indisponíveis.'}}
+function decHTML(i){if(DEC[i]<0)return '<dt>RAPP '+st.ano+'</dt><dd>não declarou o formulário</dd>';const v=EV.map(a=>a[i]),fl=DEC[i],al=[];if(fl&1)al.push('registro ≥ 1 milhão de t (fora da soma)');if(fl&2)al.push('mesmo valor nos 4 poluentes');
+  return '<dt>RAPP '+st.ano+'</dt><dd>'+POL.map((p,k)=>p+': '+(EMraw[i]&&EMraw[i][k]!=null?t3(v[k])+' t':'—')).join('<br>')+'<br><span class="mut">'+((fl&8)?'com medição':(fl&4)?'só estimativa':'cálculo/estimativa')+'</span>'+(al.length?'<br><span class="flag">'+al.join('; ')+'</span>':'')+'</dd>'}
+let EMraw=null;
+function buildYear(){const y=EM.por_ano[st.ano];DEC=new Int8Array(D.n).fill(-1);EV=POL.map(()=>new Float32Array(D.n));EMraw=new Array(D.n);
+  y.i.forEach((i,k)=>{const r=y.v[k];DEC[i]=r[4];EMraw[i]=r;for(let p=0;p<4;p++)EV[p][i]=r[p]||0})}
+async function loadExtras(){try{const r=await fetch('manifesto.json');if(r.ok){const m=await r.json(),b=m.bases||{},d=x=>x?new Date(x).toLocaleDateString('pt-BR'):'?';
+    $('#fonte').textContent='Última verificação: '+d(m.verificado_em)+'; CTF/APP alterado em '+d(b.ctf&&b.ctf.baixado_em)+(b.emissoes&&b.emissoes.baixado_em?'; emissões alteradas em '+d(b.emissoes.baixado_em)+'.':'; base de emissões indisponível.')}}catch(e){}
+  try{const r=await fetch('emissoes.json');if(!r.ok)return;EM=await r.json();if(!EM.anos||!EM.anos.length){EM=null;return}
+    st.ano=String(EM.anos[EM.anos.length-1]);$('#fano').innerHTML=EM.anos.slice().reverse().map(a=>'<option>'+a+'</option>').join('');
+    buildYear();document.querySelectorAll('.em').forEach(e=>e.hidden=false);$('#colorBy button[data-v=dec]').hidden=false;
+    checks('#fdec',[[0,'Declarou'],[1,'Com alerta'],[2,'Não declarou']],st.dec,apply);
+    $('#fano').addEventListener('change',e=>{st.ano=e.target.value;buildYear();apply();if(st.sel>=0)select(st.sel)});
+    $('#fw').addEventListener('change',e=>{st.w=e.target.value;if(st.w!=='n'&&st.mode!=='dens')$('#mode button[data-v=dens]').click();legend();draw()});
+    apply();legend()}catch(e){EM=null}}
+const reth=()=>{palette();legend();draw()};new MutationObserver(reth).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',reth);
+init();
+}
+</script>
+</body>
+</html>

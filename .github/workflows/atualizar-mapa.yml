@@ -1,0 +1,67 @@
+name: Atualizar mapa CTF/APP – Poluentes Atmosféricos
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia às 09:17 UTC (06:17 em Brasília)
+  workflow_dispatch: {}     # botão "Run workflow" na aba Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-mapa
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PAINEL: paineis/mapa-ctf
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Baixar as bases e ver se mudaram
+        id: coleta
+        run: python scripts/mapa/coletar.py dados/brutos "$PAINEL/manifesto.json"
+
+      - name: Preparar dados do CTF/APP
+        if: steps.coleta.outputs.mudou == 'true'
+        run: python scripts/mapa/preparar_ctf.py dados/brutos/ctf_app_csv.zip "$PAINEL"
+
+      - name: Ligar as declarações de Poluentes Atmosféricos
+        id: emissoes
+        if: steps.coleta.outputs.mudou == 'true' && hashFiles('dados/brutos/rapp_poluentes_atmosfericos.csv') != ''
+        continue-on-error: true   # se o layout mudar, o mapa do CTF sai mesmo assim
+        run: python scripts/mapa/preparar_emissoes.py dados/brutos/rapp_poluentes_atmosfericos.csv "$PAINEL"
+
+      - name: Gravar no repositório
+        if: steps.coleta.outputs.mudou == 'true'
+        run: |
+          git config user.name "robo-mapa-ctf"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PAINEL"/*.json
+          if git diff --cached --quiet; then
+            echo "Nada novo para gravar."
+          else
+            git commit -m "Mapa CTF/APP: dados de $(date -u +%F)"
+            git push
+          fi
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "### Atualização do mapa"
+            echo "- Bases mudaram: ${{ steps.coleta.outputs.mudou || 'erro na coleta' }}"
+            echo "- Emissões: ${{ steps.emissoes.outcome || 'não processadas' }}"
+            echo '```json'; cat "$PAINEL/manifesto.json" 2>/dev/null; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

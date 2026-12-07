@@ -19,6 +19,7 @@ Formulários relacionados que devem continuar coerentes com este: *Emissões Atm
 ```
 .
 ├── scripts/
+│   ├── mapa/                   # coleta diária e preparo do mapa CTF/APP
 │   ├── painel_pa.py            # estatística descritiva e indicadores de qualidade
 │   └── analise_estatistica.py  # normalidade, Tukey, testes, Benford, concentração e mapas
 ├── dados/
@@ -28,11 +29,13 @@ Formulários relacionados que devem continuar coerentes com este: *Emissões Atm
 │       └── estatistica/        # saídas da análise estatística
 ├── paineis/
 │   ├── descritivo/             # código do painel descritivo
-│   └── analise-estatistica/    # código do painel de análise estatística
+│   ├── analise-estatistica/    # código do painel de análise estatística
+│   └── mapa-ctf/               # mapa CTF/APP (atualizado pelo workflow diário)
 ├── docs/
 │   ├── achados-preliminares-extracao-nov2026.md
 │   ├── dicionario-saidas.md
 │   └── metodologia-estatistica.md
+├── .github/workflows/          # atualização diária do mapa
 ├── requirements.txt
 └── .gitignore
 ```
@@ -57,6 +60,30 @@ Testado com Python 3, pandas 3.0, numpy 2.5 e scipy 1.18. Cada script roda em ce
 | Análise estatística | Conclusões, normalidade (histograma, Q-Q, testes), cercas de Tukey e boxplots, Kruskal-Wallis e Mann-Whitney, Benford, variação anual, Lorenz e mapas por poluente | https://claude.ai/artifact/SX81D5MY6h4vQX3p64mro6 |
 
 O código das páginas está em `paineis/`. Os dados vêm dos JSON de `dados/processados/`.
+
+## Mapa CTF/APP – Poluentes Atmosféricos (atualização diária)
+
+Mapa interativo dos estabelecimentos do CTF/APP obrigados a declarar o formulário (IN 22/2021, Anexos I a XIX), com alertas de coordenada e, quando a base pública estiver disponível, a declaração de cada CNPJ por ano-base e a carga declarada de MP, CO, SOx e NOx.
+
+| Peça | O que faz |
+|---|---|
+| `.github/workflows/atualizar-mapa.yml` | Roda todo dia às 06:17 (Brasília) e também pelo botão *Run workflow* na aba Actions |
+| `scripts/mapa/coletar.py` | Descobre a URL atual de cada base no portal de dados abertos, baixa, compara o SHA-256 com o `manifesto.json` e só segue se algo mudou |
+| `scripts/mapa/preparar_ctf.py` | Lê o zip do CTF/APP, aplica o recorte da IN, calcula os alertas de coordenada e grava `base.json`, `core.json` e `nomes.json` |
+| `scripts/mapa/preparar_emissoes.py` | Lê o CSV do formulário, reconhece as colunas pelo nome, soma por CNPJ, ano e poluente e grava `emissoes.json`. Registros ≥ 1 milhão de t ficam fora das somas (regra provisória) |
+| `paineis/mapa-ctf/` | Página do mapa (`index.html`) e os JSON que ela lê |
+
+Para rodar localmente:
+
+```bash
+python -m pip install -r requirements.txt
+python scripts/mapa/coletar.py dados/brutos paineis/mapa-ctf/manifesto.json
+python scripts/mapa/preparar_ctf.py dados/brutos/ctf_app_csv.zip paineis/mapa-ctf
+python scripts/mapa/preparar_emissoes.py dados/brutos/rapp_poluentes_atmosfericos.csv paineis/mapa-ctf
+cd paineis/mapa-ctf && python -m http.server 8000   # abrir http://localhost:8000
+```
+
+Se o layout de alguma base mudar, o script falha com a lista de colunas recebidas. A falha nas emissões não impede a atualização do CTF. Cada execução deixa um resumo na aba Actions.
 
 ## Principais achados (extração de 23/11/2026)
 
