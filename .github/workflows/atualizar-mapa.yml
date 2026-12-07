@@ -37,6 +37,10 @@ jobs:
         if: steps.coleta.outputs.mudou == 'true'
         run: python scripts/mapa/preparar_ctf.py dados/brutos/ctf_app_csv.zip "$PAINEL"
 
+      - name: Cruzar com UCs, terras indígenas e biomas
+        if: steps.coleta.outputs.mudou == 'true'
+        run: python scripts/mapa/preparar_ambiente.py dados/referencia/camadas_ref.json.gz "$PAINEL"
+
       - name: Ligar as declarações de Poluentes Atmosféricos
         id: emissoes
         if: steps.coleta.outputs.mudou == 'true' && hashFiles('dados/brutos/rapp_poluentes_atmosfericos.csv') != ''

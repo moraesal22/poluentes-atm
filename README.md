@@ -24,7 +24,7 @@ Formulários relacionados que devem continuar coerentes com este: *Emissões Atm
 │   └── analise_estatistica.py  # normalidade, Tukey, testes, Benford, concentração e mapas
 ├── dados/
 │   ├── brutos/                 # extração do sistema (NÃO versionada; ver README da pasta)
-│   ├── referencia/             # coordenadas das sedes municipais (kelvins/municipios-brasileiros, MIT)
+│   ├── referencia/             # sedes municipais (kelvins/municipios-brasileiros, MIT) e camadas_ref.json.gz (UC, TI, biomas)
 │   └── processados/            # saídas JSON {rows, meta}
 │       └── estatistica/        # saídas da análise estatística
 ├── paineis/
@@ -70,6 +70,8 @@ Mapa interativo dos estabelecimentos do CTF/APP obrigados a declarar o formulár
 | `.github/workflows/atualizar-mapa.yml` | Roda todo dia às 06:17 (Brasília) e também pelo botão *Run workflow* na aba Actions |
 | `scripts/mapa/coletar.py` | Descobre a URL atual de cada base no portal de dados abertos, baixa, compara o SHA-256 com o `manifesto.json` e só segue se algo mudou |
 | `scripts/mapa/preparar_ctf.py` | Lê o zip do CTF/APP, aplica o recorte da IN, calcula os alertas de coordenada e grava `base.json`, `core.json` e `nomes.json` |
+| `scripts/mapa/preparar_ambiente.py` | Diz em que UC, terra indígena e bioma cai cada estabelecimento e gera a camada de desenho (`ambiente.json`, `camadas.json`) |
+| `scripts/mapa/importar_camadas.py` | Roda à mão quando sair versão nova do CNUC, da Funai ou do IBGE: converte os shapefiles em `dados/referencia/camadas_ref.json.gz` |
 | `scripts/mapa/preparar_emissoes.py` | Lê o CSV do formulário, reconhece as colunas pelo nome, soma por CNPJ, ano e poluente e grava `emissoes.json`. Registros ≥ 1 milhão de t ficam fora das somas (regra provisória) |
 | `paineis/mapa-ctf/` | Página do mapa (`index.html`) e os JSON que ela lê |
 
@@ -79,6 +81,7 @@ Para rodar localmente:
 python -m pip install -r requirements.txt
 python scripts/mapa/coletar.py dados/brutos paineis/mapa-ctf/manifesto.json
 python scripts/mapa/preparar_ctf.py dados/brutos/ctf_app_csv.zip paineis/mapa-ctf
+python scripts/mapa/preparar_ambiente.py dados/referencia/camadas_ref.json.gz paineis/mapa-ctf
 python scripts/mapa/preparar_emissoes.py dados/brutos/rapp_poluentes_atmosfericos.csv paineis/mapa-ctf
 cd paineis/mapa-ctf && python -m http.server 8000   # abrir http://localhost:8000
 ```
@@ -93,7 +96,8 @@ Próximos passos do mapa:
 - [ ] Conferir o layout do CSV público de emissões e ajustar `preparar_emissoes.py`, se preciso
 - [ ] Confirmar se a base pública de emissões é atualizada (a ficha do portal indica 2021)
 - [ ] Fechar a regra de limpeza (`LIMITE_T` e demais critérios) com o parecer
-- [ ] Camadas ambientais: unidades de conservação, terras indígenas, biomas (precisa dos arquivos GeoJSON/shapefile)
+- [x] Camadas ambientais: UCs (CNUC 2025_08), terras indígenas (Funai) e biomas (IBGE, domínios 2025)
+- [ ] Malha municipal do IBGE: limites desenhados e alerta "coordenada fora do município declarado"
 - [ ] Definir a hospedagem interna (TI/Cenima) e redigir a demanda no SEI
 
 ## Principais achados (extração de 23/11/2026)

@@ -98,13 +98,16 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:13px;color:var(--mut);padd
     <fieldset><legend>Certificado de Regularidade (último emitido)</legend><div class="checks" id="fcr"></div></fieldset>
     <fieldset><legend>Situação cadastral</legend><div class="checks" id="fsit"></div></fieldset>
     <fieldset><legend>Coordenada</legend><div class="checks" id="fq"></div></fieldset>
+    <fieldset class="amb" hidden><legend>Camadas no mapa</legend><div class="checks" id="flay"></div></fieldset>
+    <div class="amb" hidden><label for="floc">Localização do estabelecimento</label><select id="floc"><option value="">Qualquer lugar</option><option value="pi">Dentro de UC de proteção integral</option><option value="us">Dentro de UC de uso sustentável</option><option value="uc">Dentro de qualquer UC</option><option value="ti">Dentro de terra indígena</option><option value="area">Dentro de UC ou terra indígena</option></select></div>
+    <div class="amb" hidden><label for="fbm">Bioma</label><select id="fbm"><option value="">Todos</option></select></div>
     <fieldset class="em" hidden><legend>Declaração no ano-base escolhido</legend><div class="checks" id="fdec"></div></fieldset>
     <div id="detail" class="card"><h3>Detalhe</h3><span class="mut">Clique num ponto ou num resultado da busca.</span></div>
   </aside>
 </section>
 
 <style>
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:28px}
 @media(max-width:960px){.grid3{grid-template-columns:minmax(0,1fr)}}
 h2{font-size:22px;margin-bottom:10px}
 .rows{display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -122,6 +125,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
     <div><h2>Alertas de coordenada</h2><table><thead><tr><th>Alerta</th><th class="n">Estab.</th></tr></thead><tbody id="byq"></tbody></table>
       <p class="mut" style="font-size:13px">Um estabelecimento pode ter mais de um alerta. Os sem coordenada e os fora do território não aparecem no mapa.</p>
       <button class="copy" id="copy">Copiar lista filtrada (CSV)</button> <span id="copymsg" class="mut" style="font-size:13px"></span></div>
+    <div class="amb" hidden><h2>Áreas protegidas e biomas</h2><table><thead><tr><th>Onde está</th><th class="n">Estab.</th></tr></thead><tbody id="byenv"></tbody></table>
+      <p class="mut" style="font-size:13px">Pelo ponto declarado no CTF. Clique numa linha para filtrar. Ponto dentro de área protegida pode ser erro de coordenada: confira os alertas.</p></div>
   </div>
 </section>
 
@@ -135,6 +140,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
     <li><b>Alertas de coordenada</b> são regras automáticas e indicam onde olhar, não erro confirmado. "UF divergente": o ponto cai numa célula de 0,1° onde pelo menos 90% dos cadastros (mínimo de 10) são de outra UF. "Compartilhada": a mesma coordenada aparece em 5 ou mais CNPJs. "Baixa precisão": até 2 casas decimais na latitude e na longitude (cerca de 1 km).</li>
     <li><b>Declaração.</b> Cada CNPJ do mapa é ligado ao formulário Poluentes Atmosféricos pelo CNPJ. "Não declarou" quer dizer que não há linha do formulário naquele ano: pode ser estabelecimento sem chaminé (dispensado), relatório justificado, não entregue ou ainda em entrega. Não é, sozinho, indício de infração.</li>
     <li><b>Carga declarada.</b> Soma das linhas do ano por poluente, em t/ano. Registros com 1 milhão de t ou mais são tratados como erro de preenchimento: ficam fora das somas e o CNPJ recebe alerta. "Mesmo valor nos 4 poluentes" também gera alerta. A regra é provisória e está em <code>scripts/mapa/preparar_emissoes.py</code>.</li>
+    <li><b>Camadas ambientais.</b> UCs: Cadastro Nacional de Unidades de Conservação (MMA), versão de agosto de 2025. Terras indígenas: Funai (GeoServer, polígonos). Biomas: IBGE, Domínios e Regiões Naturais Terrestres dos Biomas 2025, 1:250.000 (produto experimental). Para dizer se um estabelecimento está dentro de uma área, as geometrias foram simplificadas a cerca de 50 m (UC e TI) e 200 m (biomas); no desenho, a cerca de 400 m e 1,5 km. Perto de um limite, confira no dado original.</li>
     <li><b>Atualização.</b> Um robô do GitHub confere as duas bases todo dia e refaz estes arquivos quando alguma muda.</li>
   </ul>
 </section>
@@ -148,8 +154,9 @@ const C=Math.cos(15*Math.PI/180);
 const PP=['–','Pequeno','Médio','Alto'], CR=['Ativo','Cancelado','Nunca emitido'], SIT=['Ativa','Suspensa'];
 const QF=[[1,'Sem coordenada'],[2,'Fora do território'],[4,'UF divergente'],[8,'Compartilhada por 5+ CNPJs'],[16,'Baixa precisão']];
 let D,B,N=null,X,Y,F,UFof,ACT=[],ACAT=[],mask,idx=[],view={k:1,x0:0,y0:0},W=0,H=0,dpr=1;
-const st={colorBy:'pp',mode:'pt',uf:'',cat:'',act:'',pp:new Set([1,2,3]),cr:new Set([0,1,2]),sit:new Set([0,1]),q:'all',sel:-1,dec:new Set([0,1,2]),ano:'',w:'n'};
-let EM=null,DEC=null,EV=null;const POL=['MP','CO','SOx','NOx'],DECL=['Declarou','Declarou com alerta','Não declarou'];
+const st={colorBy:'pp',mode:'pt',uf:'',cat:'',act:'',pp:new Set([1,2,3]),cr:new Set([0,1,2]),sit:new Set([0,1]),q:'all',sel:-1,dec:new Set([0,1,2]),ano:'',w:'n',loc:'',bm:''};
+let EM=null,DEC=null,EV=null,CAM=null,PATH=null,FE=null,ENV=null,BM=null,UCOF=new Map(),TIOF=new Map();const LAY={bm:false,pi:true,us:false,ti:true};
+const BMC=['#5aa469','#d9a441','#c98b4a','#7aa6c2','#2f7d5b','#a7c957','#4f9fb8'];const POL=['MP','CO','SOx','NOx'],DECL=['Declarou','Declarou com alerta','Não declarou'];
 const decCls=i=>DEC[i]<0?2:(DEC[i]&3)?1:0;
 const t3=v=>v>=100?fmt(Math.round(v)):v.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
@@ -158,7 +165,7 @@ function dark(){const t=document.documentElement.dataset.theme;return t?t==='dar
 let P={};
 function palette(){const d=dark();P={red:css('--red'),ink:css('--ink'),mut:css('--mut'),bg:css('--bg'),
   pp:d?['#888','#6aabf1','#338ced','#cce3fd']:['#999','#84b9f3','#2370cd','#0e3d7e'],
-  cr:[css('--s1'),css('--s2'),css('--s3')], dec:[css('--s1'),css('--red'),css('--s2')], ok:d?'#7b8a94':'#6f7c85',
+  cr:[css('--s1'),css('--s2'),css('--s3')], dec:[css('--s1'),css('--red'),css('--s2')], pi:d?'#3cc463':'#0a7d2c', us:d?'#2fd1ae':'#00a888', ti:d?'#9887ef':'#6a4ce2', ok:d?'#7b8a94':'#6f7c85',
   seq:d?['#0e3d7e','#1757ac','#1b64be','#2370cd','#338ced','#6aabf1','#b6d5f8']:['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'],
   tint:d?['#1b272e','#22323b','#2a3b45','#182329','#26343c']:['#e6eef2','#d6e2e8','#c9d8e0','#eef3f5','#dbe5ea']}}
 
@@ -183,6 +190,10 @@ let grid=new Map(),cellPx=14;
 function render(){raf=0;if(!W)return;ctx.fillStyle=P.bg;ctx.fillRect(0,0,W,H);if(!B)return;
   const {k,x0,y0}=view, R=B.r, cw=R*C*k+0.6, ch=R*k+0.6;
   for(let t=0;t<5;t++){ctx.fillStyle=P.tint[t];ctx.beginPath();for(const c of B.cells){if((tintOf[c[2]]||0)!==t)continue;const sx=(c[0]*R*C-x0)*k,sy=(-(c[1]+1)*R-y0)*k;if(sx>W||sy>H||sx<-cw||sy<-ch)continue;ctx.rect(sx,sy,cw,ch)}ctx.fill()}
+  if(PATH){ctx.save();ctx.setTransform(dpr*k,0,0,dpr*k,-x0*k*dpr,-y0*k*dpr);ctx.lineWidth=1.2/k;
+    if(LAY.bm){ctx.globalAlpha=dark()?.3:.22;PATH.bm.forEach((p,b)=>{ctx.fillStyle=BMC[b%7];ctx.fill(p)});ctx.globalAlpha=1}
+    for(const [key,fa] of [['us',.10],['pi',.22],['ti',.16]]){if(!LAY[key])continue;ctx.globalAlpha=fa;ctx.fillStyle=P[key];ctx.fill(PATH[key]);ctx.globalAlpha=1;ctx.strokeStyle=P[key];ctx.stroke(PATH[key])}
+    ctx.restore()}
   grid=new Map();
   if(D&&st.mode==='dens'){const cs=cellPx/k,bins=new Map();let mx=1;for(const i of idx){const gx=Math.floor((X[i]-x0)/cs),gy=Math.floor((Y[i]-y0)/cs);if(gx<-1||gy<-1||gx*cellPx>W||gy*cellPx>H)continue;const wv=st.w==='n'||!EV?1:EV[+st.w][i];if(!wv)continue;const kk=gx+','+gy;const v=(bins.get(kk)||0)+wv;bins.set(kk,v);if(v>mx)mx=v}
     const L=Math.log(mx+1)||1;for(const [kk,v] of bins){const [gx,gy]=kk.split(',').map(Number);const s=Math.min(6,Math.floor(7*Math.log(v+1)/L));ctx.fillStyle=P.seq[s];ctx.fillRect(gx*cellPx,gy*cellPx,cellPx-1,cellPx-1);grid.set(kk,v)}
@@ -204,16 +215,17 @@ function legend(){let h='';if(st.mode==='dens'){h='<span>'+(st.w==='n'||!EV?'Est
   else if(st.colorBy==='pp')h=[3,2,1].map(p=>'<span><i style="background:'+P.pp[p]+'"></i>'+PP[p]+'</span>').join('');
   else if(st.colorBy==='cr')h=[0,1,2].map(c=>'<span><i style="background:'+P.cr[c]+'"></i>CR '+CR[c].toLowerCase()+'</span>').join('');
   else h='<span><i style="background:'+P.ok+'"></i>Sem alerta</span><span><i style="background:'+P.red+'"></i>Com alerta (UF divergente, compartilhada ou baixa precisão)</span>';
+  if(PATH){const L=[];if(LAY.pi)L.push([P.pi,'UC proteção integral']);if(LAY.us)L.push([P.us,'UC uso sustentável']);if(LAY.ti)L.push([P.ti,'Terra indígena']);if(LAY.bm)CAM.bmn.forEach((b,k)=>L.push([BMC[k%7],b]));h+=L.map(([c,l])=>'<span><i style="background:'+c+';border-radius:2px;opacity:.7"></i>'+esc(l)+'</span>').join('')}
   $('#legend').innerHTML=h}
 
 function hasCat(i,c){const a=D.a[i];if(typeof a==='number')return ACAT[a]===c;return a.some(x=>ACAT[x]===c)}
 function hasAct(i,t){const a=D.a[i];return typeof a==='number'?a===t:a.includes(t)}
 function apply(){const n=D.n,cat=st.cat===''?-1:+st.cat,act=st.act===''?-1:+st.act,uf=st.uf===''?-1:+st.uf;mask=new Uint8Array(n);idx=[];
-  const agg={n:0,alto:0,crA:0,qa:0,dl:0,cat:new Map(),mun:new Map(),q:[0,0,0,0,0]};
+  const agg={n:0,alto:0,crA:0,qa:0,dl:0,env:[0,0,0],bm:new Map(),cat:new Map(),mun:new Map(),q:[0,0,0,0,0]};
   for(let i=0;i<n;i++){const f=F[i],q=f>>5;if(uf>=0&&UFof[i]!==uf)continue;if(!st.pp.has((f>>3)&3)||!st.cr.has((f>>1)&3)||!st.sit.has(f&1))continue;
-    if(st.q==='flag'&&!q)continue;if(st.q==='ok'&&q)continue;if(EM&&!st.dec.has(decCls(i)))continue;if(cat>=0&&!hasCat(i,cat))continue;if(act>=0&&!hasAct(i,act))continue;
+    if(st.q==='flag'&&!q)continue;if(st.q==='ok'&&q)continue;if(EM&&!st.dec.has(decCls(i)))continue;if(cat>=0&&!hasCat(i,cat))continue;if(act>=0&&!hasAct(i,act))continue;if(ENV&&!envOk(i))continue;
     mask[i]=1;agg.n++;if(EM&&DEC[i]>=0)agg.dl++;if(((f>>3)&3)===3)agg.alto++;if(((f>>1)&3)===0)agg.crA++;if(q)agg.qa++;
-    QF.forEach(([b],k)=>{if(q&b)agg.q[k]++});
+    QF.forEach(([b],k)=>{if(q&b)agg.q[k]++});if(ENV){const e=ENV[i];if(e&1)agg.env[0]++;if(e&2)agg.env[1]++;if(e&4)agg.env[2]++;if(BM[i]>=0)agg.bm.set(BM[i],(agg.bm.get(BM[i])||0)+1)}
     const a=D.a[i];for(const c of new Set((typeof a==='number'?[a]:a).map(x=>ACAT[x])))agg.cat.set(c,(agg.cat.get(c)||0)+1);
     const m=D.mun[i];let mm=agg.mun.get(m);if(!mm)agg.mun.set(m,mm=[0,0]);mm[0]++;if(((f>>3)&3)===3)mm[1]++;
     if(!(q&3))idx.push(i)}
@@ -224,6 +236,7 @@ function stats(a){$('#kpis').innerHTML=[[fmt(a.n),'estabelecimentos no recorte']
   $('#bycat').innerHTML=cats.map(([c,v])=>'<button class="row" data-cat="'+c+'" title="Filtrar por esta categoria"><span class="lab">'+c+' · '+esc(D.cats[c]||'')+'</span><span class="num">'+fmt(v)+'</span><span class="trk"><i style="width:'+(100*v/mx).toFixed(1)+'%"></i></span></button>').join('')||'<span class="mut">Nada no recorte.</span>';
   const ms=[...a.mun].sort((x,y)=>y[1][0]-x[1][0]).slice(0,15);
   $('#bymun').innerHTML=ms.map(([m,v])=>{const mu=D.muns[m];return '<tr><td>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+')</td><td class="n num">'+fmt(v[0])+'</td><td class="n num">'+fmt(v[1])+'</td></tr>'}).join('');
+  if(ENV)$('#byenv').innerHTML=[['pi','UC de proteção integral',a.env[0]],['us','UC de uso sustentável',a.env[1]],['ti','Terra indígena',a.env[2]]].map(([v,l,c])=>'<tr data-loc="'+v+'" style="cursor:pointer"><td>'+l+'</td><td class="n num">'+fmt(c)+'</td></tr>').join('')+[...a.bm].sort((x,y)=>y[1]-x[1]).map(([b,c])=>'<tr data-bm="'+b+'" style="cursor:pointer"><td>Bioma '+esc(CAM.bmn[b])+'</td><td class="n num">'+fmt(c)+'</td></tr>').join('');
   $('#byq').innerHTML=QF.map(([b,l],k)=>'<tr><td>'+l+'</td><td class="n num">'+fmt(a.q[k])+'</td></tr>').join('')}
 
 function nearest(mx,my){let best=-1,bd=81;const gx=Math.floor(mx/16),gy=Math.floor(my/16);
@@ -235,7 +248,7 @@ function showTip(mx,my){let h='';if(st.mode==='dens'){const v=grid.get(Math.floo
   else{const i=nearest(mx,my);if(i>=0){const mu=D.muns[D.mun[i]];h='<b>'+esc(name(i))+'</b><br>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+') · '+PP[(F[i]>>3)&3]+'<br><span style="color:var(--mut)">'+esc(actsOf(i).map(x=>x[0]).join(', '))+'</span>'}}
   if(!h){tip.style.display='none';return}tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(mx+14,W-tw-6)+'px';tip.style.top=(my+14+th>H?my-th-10:my+14)+'px'}
 function select(i){st.sel=i;const f=F[i],q=f>>5,mu=D.muns[D.mun[i]];
-  $('#detail').innerHTML='<h3>'+esc(name(i))+'</h3><dl><dt>CNPJ</dt><dd class="num">'+esc(N?cnpjFmt(N.cnpj[i]):'…')+'</dd><dt>Município</dt><dd>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+')</dd><dt>Coordenada</dt><dd class="num">'+(D.lat[i]||D.lon[i]?(D.lat[i]/1e4).toFixed(4)+', '+(D.lon[i]/1e4).toFixed(4):'—')+'</dd><dt>Atividades</dt><dd>'+actsOf(i).map(x=>esc(x[0]+' '+x[1])).join('<br>')+'</dd><dt>Potencial</dt><dd>'+PP[(f>>3)&3]+'</dd><dt>CR</dt><dd>'+CR[(f>>1)&3]+'</dd><dt>Situação</dt><dd>'+SIT[f&1]+'</dd><dt>Alertas</dt><dd>'+(q?'<span class="flag">'+QF.filter(([b])=>q&b).map(x=>x[1]).join('; ')+'</span>':'nenhum')+'</dd>'+(EM?decHTML(i):'')+'</dl>';
+  $('#detail').innerHTML='<h3>'+esc(name(i))+'</h3><dl><dt>CNPJ</dt><dd class="num">'+esc(N?cnpjFmt(N.cnpj[i]):'…')+'</dd><dt>Município</dt><dd>'+esc(mu[1])+' ('+esc(D.ufs[mu[0]])+')</dd><dt>Coordenada</dt><dd class="num">'+(D.lat[i]||D.lon[i]?(D.lat[i]/1e4).toFixed(4)+', '+(D.lon[i]/1e4).toFixed(4):'—')+'</dd><dt>Atividades</dt><dd>'+actsOf(i).map(x=>esc(x[0]+' '+x[1])).join('<br>')+'</dd><dt>Potencial</dt><dd>'+PP[(f>>3)&3]+'</dd><dt>CR</dt><dd>'+CR[(f>>1)&3]+'</dd><dt>Situação</dt><dd>'+SIT[f&1]+'</dd><dt>Alertas</dt><dd>'+(q?'<span class="flag">'+QF.filter(([b])=>q&b).map(x=>x[1]).join('; ')+'</span>':'nenhum')+'</dd>'+(EM?decHTML(i):'')+(ENV?envHTML(i):'')+'</dl>';
   draw()}
 
 function bindSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));legend();draw()})}
@@ -247,7 +260,7 @@ function pointer(){const pts=new Map();let moved=0,last=null,pinch=0;const pos=e
   box.addEventListener('pointermove',e=>{const p=pos(e);if(!pts.size){showTip(p[0],p[1]);return}pts.set(e.pointerId,p);
     if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;moved=99;return}
     const dx=p[0]-last[0],dy=p[1]-last[1];moved+=Math.abs(dx)+Math.abs(dy);view.x0-=dx/view.k;view.y0-=dy/view.k;last=p;tip.style.display='none';draw()});
-  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&moved<5&&st.mode==='pt'&&D){const p=pos(e),i=nearest(p[0],p[1]);if(i>=0)select(i)}};
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&moved<5&&st.mode==='pt'&&D){const p=pos(e),i=nearest(p[0],p[1]);if(i>=0)select(i);else if(FE)place(p[0],p[1])}};
   box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('pointerleave',()=>{if(!pts.size)tip.style.display='none'});
   box.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p[0],p[1],Math.exp(-e.deltaY*.0015))},{passive:false})}
 
@@ -256,9 +269,9 @@ function search(){const t=$('#q').value.trim().toLowerCase(),dig=t.replace(/\D/g
   for(let i=0;i<D.n&&out.length<30;i++){if((dig.length>=6&&N.cnpj[i].startsWith(dig))||N.nome[i].toLowerCase().includes(t))out.push(i)}
   ul.innerHTML=out.length?out.map(i=>'<li><button data-i="'+i+'">'+esc(N.nome[i])+' <span class="mut">· '+esc(D.ufs[D.muns[D.mun[i]][0]])+'</span></button></li>').join(''):'<li class="mut">Nenhum resultado.</li>'}
 
-function copyCSV(){const rows=['cnpj;razao_social;municipio;uf;latitude;longitude;atividades;potencial;cr;situacao;alertas'+(EM?';declaracao_'+st.ano+';'+POL.map(p=>p+'_t').join(';'):'')];let n=0;
+function copyCSV(){const rows=['cnpj;razao_social;municipio;uf;latitude;longitude;atividades;potencial;cr;situacao;alertas'+(ENV?';bioma;ucs;terra_indigena':'')+(EM?';declaracao_'+st.ano+';'+POL.map(p=>p+'_t').join(';'):'')];let n=0;
   for(let i=0;i<D.n;i++){if(!mask[i])continue;if(++n>60000)break;const f=F[i],q=f>>5,mu=D.muns[D.mun[i]];
-    rows.push([N?N.cnpj[i]:'',N?'"'+N.nome[i].replace(/"/g,'""')+'"':'',mu[1],D.ufs[mu[0]],D.lat[i]?D.lat[i]/1e4:'',D.lon[i]?D.lon[i]/1e4:'',actsOf(i).map(x=>x[0]).join(' '),PP[(f>>3)&3],CR[(f>>1)&3],SIT[f&1],QF.filter(([b])=>q&b).map(x=>x[1]).join(' | ')].concat(EM?[DECL[decCls(i)]].concat(EV.map(a=>DEC[i]<0?'':a[i])):[]).join(';'))}
+    rows.push([N?N.cnpj[i]:'',N?'"'+N.nome[i].replace(/"/g,'""')+'"':'',mu[1],D.ufs[mu[0]],D.lat[i]?D.lat[i]/1e4:'',D.lon[i]?D.lon[i]/1e4:'',actsOf(i).map(x=>x[0]).join(' '),PP[(f>>3)&3],CR[(f>>1)&3],SIT[f&1],QF.filter(([b])=>q&b).map(x=>x[1]).join(' | ')].concat(ENV?[BM[i]>=0?CAM.bmn[BM[i]]:'','"'+(UCOF.get(i)||[]).map(u=>CAM.uc[u].a.nome).join(' | ').replace(/"/g,'""')+'"',(TIOF.get(i)||[]).map(t=>CAM.ti[t].a.nome).join(' | ')]:[]).concat(EM?[DECL[decCls(i)]].concat(EV.map(a=>DEC[i]<0?'':a[i])):[]).join(';'))}
   navigator.clipboard.writeText(rows.join('\n')).then(()=>$('#copymsg').textContent=fmt(Math.min(n,60000))+' linhas copiadas'+(n>60000?' (limite de 60 mil; filtre mais).':'.'),()=>$('#copymsg').textContent='O navegador não permitiu copiar.')}
 
 async function init(){palette();new ResizeObserver(resize).observe(box);pointer();
@@ -287,7 +300,31 @@ function decHTML(i){if(DEC[i]<0)return '<dt>RAPP '+st.ano+'</dt><dd>não declaro
 let EMraw=null;
 function buildYear(){const y=EM.por_ano[st.ano];DEC=new Int8Array(D.n).fill(-1);EV=POL.map(()=>new Float32Array(D.n));EMraw=new Array(D.n);
   y.i.forEach((i,k)=>{const r=y.v[k];DEC[i]=r[4];EMraw[i]=r;for(let p=0;p<4;p++)EV[p][i]=r[p]||0})}
-async function loadExtras(){try{const r=await fetch('manifesto.json');if(r.ok){const m=await r.json(),b=m.bases||{},d=x=>x?new Date(x).toLocaleDateString('pt-BR'):'?';
+function envOk(i){const e=ENV[i];if(st.loc==='pi'&&!(e&1))return false;if(st.loc==='us'&&!(e&2))return false;if(st.loc==='uc'&&!(e&3))return false;if(st.loc==='ti'&&!(e&4))return false;if(st.loc==='area'&&!e)return false;if(st.bm!==''&&BM[i]!==+st.bm)return false;return true}
+function envHTML(i){const u=UCOF.get(i)||[],t=TIOF.get(i)||[];return '<dt>Bioma</dt><dd>'+(BM[i]>=0?esc(CAM.bmn[BM[i]]):'—')+'</dd>'+(u.length?'<dt>UC</dt><dd>'+u.map(k=>esc(CAM.uc[k].a.nome)+' <span class="mut">('+esc(CAM.uc[k].a.grupo)+', '+esc(CAM.uc[k].a.esfera)+')</span>').join('<br>')+'</dd>':'')+(t.length?'<dt>Terra indígena</dt><dd>'+t.map(k=>esc(CAM.ti[k].a.nome)+' <span class="mut">('+esc(CAM.ti[k].a.fase)+')</span>').join('<br>')+'</dd>':'')}
+function decode(g){return g.map(d=>{const r=[];let x=0,y=0;for(let k=0;k<d.length;k+=2){x+=d[k];y+=d[k+1];r.push(x/1000*C,-y/1000)}return r})}
+function bbox(rs){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rs)for(let k=0;k<r.length;k+=2){if(r[k]<a)a=r[k];if(r[k]>c)c=r[k];if(r[k+1]<b)b=r[k+1];if(r[k+1]>d)d=r[k+1]}return [a,b,c,d]}
+function buildPaths(){PATH={bm:CAM.bmn.map(()=>new Path2D()),pi:new Path2D(),us:new Path2D(),ti:new Path2D()};FE={uc:[],ti:[],bm:[]};
+  const add=(p,rs)=>{for(const r of rs){p.moveTo(r[0],r[1]);for(let k=2;k<r.length;k+=2)p.lineTo(r[k],r[k+1]);p.closePath()}};
+  CAM.uc.forEach(f=>{const r=decode(f.g);add(f.a.grupo==='Proteção Integral'?PATH.pi:PATH.us,r);FE.uc.push({a:f.a,r,b:bbox(r)})});
+  CAM.ti.forEach(f=>{const r=decode(f.g);add(PATH.ti,r);FE.ti.push({a:f.a,r,b:bbox(r)})});
+  CAM.bioma.forEach(f=>{const r=decode(f.g);add(PATH.bm[CAM.bmn.indexOf(f.a.bioma)],r);FE.bm.push({a:f.a,r,b:bbox(r)})})}
+function pip(x,y,rs){let c=false;for(const r of rs)for(let k=0,j=r.length-2;k<r.length;j=k,k+=2){const yi=r[k+1],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(r[j]-r[k])*(y-yi)/(yj-yi)+r[k])c=!c}return c}
+function place(mx,my){const x=view.x0+mx/view.k,y=view.y0+my/view.k,hit=L=>FE[L].filter(f=>x>=f.b[0]&&x<=f.b[2]&&y>=f.b[1]&&y<=f.b[3]&&pip(x,y,f.r)).map(f=>f.a);
+  const u=hit('uc'),t=hit('ti'),b=hit('bm');st.sel=-1;
+  $('#detail').innerHTML='<h3>Neste ponto do mapa</h3><dl><dt>Coordenada</dt><dd class="num">'+(-y).toFixed(3)+', '+(x/C).toFixed(3)+'</dd><dt>Bioma</dt><dd>'+(b.length?esc(b[0].bioma)+'<br><span class="mut">'+esc(b[0].dominio)+'</span>':'—')+'</dd><dt>UC</dt><dd>'+(u.length?u.map(a=>esc(a.nome)+' <span class="mut">('+esc(a.cat)+', '+esc(a.esfera)+')</span>').join('<br>'):'nenhuma')+'</dd><dt>Terra indígena</dt><dd>'+(t.length?t.map(a=>esc(a.nome)+' <span class="mut">('+esc(a.etnia)+'; '+esc(a.fase)+')</span>').join('<br>'):'nenhuma')+'</dd></dl>';draw()}
+async function loadAmb(){try{const [c,a]=await Promise.all([fetch('camadas.json'),fetch('ambiente.json')]);if(!c.ok||!a.ok)return;CAM=await c.json();const A=await a.json();
+    ENV=new Uint8Array(D.n);BM=Int8Array.from(A.bm);
+    A.uc.i.forEach((p,k)=>{const v=A.uc.v[k],l=Array.isArray(v)?v:[v];UCOF.set(p,l);for(const u of l)ENV[p]|=CAM.uc[u].a.grupo==='Proteção Integral'?1:2});
+    A.ti.i.forEach((p,k)=>{const v=A.ti.v[k],l=Array.isArray(v)?v:[v];TIOF.set(p,l);ENV[p]|=4});
+    buildPaths();document.querySelectorAll('.amb').forEach(e=>e.hidden=false);
+    $('#fbm').innerHTML+=CAM.bmn.map((b,k)=>'<option value="'+k+'">'+esc(b)+'</option>').join('');
+    $('#flay').innerHTML=[['pi','UC proteção integral'],['us','UC uso sustentável'],['ti','Terras indígenas'],['bm','Biomas']].map(([v,l])=>'<label><input type="checkbox" value="'+v+'"'+(LAY[v]?' checked':'')+'>'+l+'</label>').join('');
+    $('#flay').addEventListener('change',e=>{LAY[e.target.value]=e.target.checked;legend();draw()});
+    $('#floc').addEventListener('change',e=>{st.loc=e.target.value;apply()});$('#fbm').addEventListener('change',e=>{st.bm=e.target.value;apply()});
+    $('#byenv').addEventListener('click',e=>{const r=e.target.closest('tr');if(!r)return;if(r.dataset.loc){st.loc=r.dataset.loc;$('#floc').value=st.loc}else{st.bm=r.dataset.bm;$('#fbm').value=st.bm}apply()});
+    apply();legend()}catch(e){console.warn('camadas',e);ENV=null;PATH=null}}
+async function loadExtras(){loadAmb();try{const r=await fetch('manifesto.json');if(r.ok){const m=await r.json(),b=m.bases||{},d=x=>x?new Date(x).toLocaleDateString('pt-BR'):'?';
     $('#fonte').textContent='Última verificação: '+d(m.verificado_em)+'; CTF/APP alterado em '+d(b.ctf&&b.ctf.baixado_em)+(b.emissoes&&b.emissoes.baixado_em?'; emissões alteradas em '+d(b.emissoes.baixado_em)+'.':'; base de emissões indisponível.')}}catch(e){}
   try{const r=await fetch('emissoes.json');if(!r.ok)return;EM=await r.json();if(!EM.anos||!EM.anos.length){EM=null;return}
     st.ano=String(EM.anos[EM.anos.length-1]);$('#fano').innerHTML=EM.anos.slice().reverse().map(a=>'<option>'+a+'</option>').join('');
