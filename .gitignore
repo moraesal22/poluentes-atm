@@ -1,0 +1,14 @@
+# Dados brutos (grandes e com declarantes identificados)
+dados/brutos/*
+!dados/brutos/README.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
