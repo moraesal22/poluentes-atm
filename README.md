@@ -85,6 +85,17 @@ cd paineis/mapa-ctf && python -m http.server 8000   # abrir http://localhost:800
 
 Se o layout de alguma base mudar, o script falha com a lista de colunas recebidas. A falha nas emissões não impede a atualização do CTF. Cada execução deixa um resumo na aba Actions.
 
+**Uso interno.** O mapa põe alertas ao lado do nome das empresas; não publicar fora do Ibama.
+
+Próximos passos do mapa:
+
+- [ ] Juntar o branch `mapa-ctf-automatico` ao `main` e rodar o workflow pela primeira vez
+- [ ] Conferir o layout do CSV público de emissões e ajustar `preparar_emissoes.py`, se preciso
+- [ ] Confirmar se a base pública de emissões é atualizada (a ficha do portal indica 2021)
+- [ ] Fechar a regra de limpeza (`LIMITE_T` e demais critérios) com o parecer
+- [ ] Camadas ambientais: unidades de conservação, terras indígenas, biomas (precisa dos arquivos GeoJSON/shapefile)
+- [ ] Definir a hospedagem interna (TI/Cenima) e redigir a demanda no SEI
+
 ## Principais achados (extração de 23/11/2026)
 
 Números do script desta versão; o documento de achados preliminares tem a discussão completa.
